@@ -1,0 +1,84 @@
+name: Build TWRP for LAVA Z3 UP 2
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    name: Build TWRP 11 (boot.img)
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Maximize runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker system prune -af || true
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
+            lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev \
+            libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush \
+            rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 \
+            python-is-python3 cpio libarchive-tools
+
+      - name: Configure git and install repo
+        run: |
+          git config --global user.name "TWRP Builder"
+          git config --global user.email "builder@users.noreply.github.com"
+          mkdir -p ~/bin
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o ~/bin/repo
+          chmod a+x ~/bin/repo
+          echo "$HOME/bin" >> $GITHUB_PATH
+
+      - name: Initialize & sync TWRP 11 minimal manifest
+        working-directory: ${{ github.workspace }}/twrp
+        run: |
+          mkdir -p ${{ github.workspace }}/twrp
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-11
+          repo sync -c --force-sync --no-clone-bundle --no-tags -j$(nproc --all)
+
+      - name: Copy device tree into TWRP source
+        run: |
+          mkdir -p ${{ github.workspace }}/twrp/device/lava/Z3_UP_2
+          rsync -a --exclude='.git' --exclude='.github' --exclude='twrp' \
+            ${{ github.workspace }}/ ${{ github.workspace }}/twrp/device/lava/Z3_UP_2/
+          chmod +x ${{ github.workspace }}/twrp/device/lava/Z3_UP_2/recovery/root/system/bin/mtk_plpath_utils
+
+      - name: Build TWRP bootimage
+        working-directory: ${{ github.workspace }}/twrp
+        run: |
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          source build/envsetup.sh
+          lunch twrp_Z3_UP_2-eng
+          mka bootimage -j$(nproc --all)
+
+      - name: Verify boot.img size
+        run: |
+          IMG="${{ github.workspace }}/twrp/out/target/product/Z3_UP_2/boot.img"
+          ls -lh "$IMG"
+          SIZE=$(stat -c%s "$IMG")
+          LIMIT=33554432
+          echo "boot.img size: $SIZE bytes (partition limit: $LIMIT bytes)"
+          test "$SIZE" -le "$LIMIT"
+
+      - name: Upload TWRP boot.img artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TWRP-Z3_UP_2-boot-img
+          path: |
+            twrp/out/target/product/Z3_UP_2/boot.img
+            twrp/out/target/product/Z3_UP_2/vbmeta.img
+          if-no-files-found: warn
+          retention-days: 30

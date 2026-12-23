@@ -1,0 +1,150 @@
+#
+# Copyright (C) 2024-2026 The Android Open Source Project
+# Copyright (C) 2024-2026 TeamWin Recovery Project
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+DEVICE_PATH := device/lava/Z3_UP_2
+
+# For building with minimal manifest
+ALLOW_MISSING_DEPENDENCIES := true
+
+# A/B & Virtual A/B (Recovery-as-Boot)
+AB_OTA_UPDATER := true
+AB_OTA_PARTITIONS += \
+    system \
+    product \
+    vendor \
+    vbmeta_system \
+    vbmeta_vendor \
+    boot
+BOARD_USES_RECOVERY_AS_BOOT := true
+TARGET_NO_RECOVERY := true
+
+# Architecture
+TARGET_ARCH := arm64
+TARGET_ARCH_VARIANT := armv8-a
+TARGET_CPU_ABI := arm64-v8a
+TARGET_CPU_ABI2 :=
+TARGET_CPU_VARIANT := generic
+TARGET_CPU_VARIANT_RUNTIME := cortex-a53
+
+TARGET_2ND_ARCH := arm
+TARGET_2ND_ARCH_VARIANT := armv7-a-neon
+TARGET_2ND_CPU_ABI := armeabi-v7a
+TARGET_2ND_CPU_ABI2 := armeabi
+TARGET_2ND_CPU_VARIANT := generic
+TARGET_2ND_CPU_VARIANT_RUNTIME := cortex-a53
+
+# Bootloader
+TARGET_BOOTLOADER_BOARD_NAME := k62v1_64_bsp
+TARGET_NO_BOOTLOADER := true
+
+# Platform
+TARGET_BOARD_PLATFORM := mt6765
+
+# Display (720x1600 IPS LCD, 60Hz)
+TARGET_SCREEN_DENSITY := 320
+
+# Kernel & Boot Image (verified from stock boot.img & misc_info.txt)
+BOARD_BOOTIMG_HEADER_VERSION := 2
+BOARD_KERNEL_BASE := 0x40000000
+BOARD_KERNEL_OFFSET := 0x00080000
+BOARD_RAMDISK_OFFSET := 0x11b00000
+BOARD_KERNEL_TAGS_OFFSET := 0x07880000
+BOARD_DTB_OFFSET := 0x07880000
+BOARD_KERNEL_PAGESIZE := 2048
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user
+BOARD_KERNEL_IMAGE_NAME := Image.gz
+
+# Prebuilt kernel & DT Table (Linux 4.19.127, LAVA_Z3_UP_2_SW_V09_HW_V2.0_20240222)
+TARGET_FORCE_PREBUILT_KERNEL := true
+TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
+TARGET_PREBUILT_DTB := $(DEVICE_PATH)/prebuilt/dtb.img
+
+BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOTIMG_HEADER_VERSION)
+BOARD_MKBOOTIMG_ARGS += --kernel_offset $(BOARD_KERNEL_OFFSET)
+BOARD_MKBOOTIMG_ARGS += --ramdisk_offset $(BOARD_RAMDISK_OFFSET)
+BOARD_MKBOOTIMG_ARGS += --tags_offset $(BOARD_KERNEL_TAGS_OFFSET)
+BOARD_MKBOOTIMG_ARGS += --dtb_offset $(BOARD_DTB_OFFSET)
+BOARD_MKBOOTIMG_ARGS += --dtb $(TARGET_PREBUILT_DTB)
+BOARD_INCLUDE_DTB_IN_BOOTIMG :=
+
+# Partitions (verified from MT6765_Android_scatter.txt, misc_info.txt, super_empty.img)
+BOARD_FLASH_BLOCK_SIZE := 131072 # (BOARD_KERNEL_PAGESIZE * 64)
+BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432
+BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432
+BOARD_DTBOIMG_PARTITION_SIZE := 8388608
+BOARD_HAS_LARGE_FILESYSTEM := true
+
+BOARD_SYSTEMIMAGE_PARTITION_TYPE := ext4
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := ext4
+
+TARGET_COPY_OUT_VENDOR := vendor
+TARGET_COPY_OUT_PRODUCT := product
+
+BOARD_USES_METADATA_PARTITION := true
+BOARD_SUPER_PARTITION_SIZE := 4294967296
+BOARD_SUPER_PARTITION_GROUPS := main
+BOARD_MAIN_PARTITION_LIST := system vendor product
+BOARD_MAIN_SIZE := 4292870144
+
+# Filesystem support
+TARGET_USERIMAGES_USE_EXT4 := true
+TARGET_USERIMAGES_USE_F2FS := true
+
+# Recovery fstab
+TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
+
+# Verified Boot (AVB)
+# Stock rollback index locations: recovery=1, vbmeta_system=2, boot=3, vbmeta_vendor=4
+BOARD_AVB_ENABLE := true
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
+
+# Anti-rollback bypass
+PLATFORM_VERSION := 16.1.0
+PLATFORM_SECURITY_PATCH := 2099-12-31
+VENDOR_SECURITY_PATCH := 2099-12-31
+
+# TWRP Configuration
+TW_THEME := portrait_hdpi
+TW_EXTRA_LANGUAGES := true
+TW_SCREEN_BLANK_ON_BOOT := true
+TW_FRAMERATE := 60
+TW_HAS_MTP := true
+TW_USE_TOOLBOX := true
+TW_INPUT_BLACKLIST := "hbtp_vm"
+
+# Essential tools for Recovery-as-Boot & Dynamic Partitions
+TW_INCLUDE_REPACKTOOLS := true
+TW_INCLUDE_RESETPROP := true
+TW_INCLUDE_LIBRESETPROP := true
+TW_INCLUDE_LPTOOLS := true
+TW_INCLUDE_FASTBOOTD := true
+TW_INCLUDE_NTFS_3G := true
+
+# Keep boot.img lean to fit comfortably within 32 MB boot partition
+TW_EXCLUDE_TWRPAPP := true
+TW_EXCLUDE_APEX := true
+RECOVERY_SDCARD_ON_DATA := true
+
+# Debugging
+TWRP_INCLUDE_LOGCAT := true
+TARGET_USES_LOGD := true
+
+# Optional: waterdrop notch offset (adjust after first boot if status bar is clipped)
+# TW_Y_OFFSET := 64
+# TW_H_OFFSET := -64
+
+# Note on File-Based Encryption (FBEv2 + Metadata Encryption, TrustKernel TEE):
+# Stock uses: fileencryption=aes-256-xts:aes-256-cts:v2,keydirectory=/metadata/vold/metadata_encryption
+# TrustKernel blobs (android.hardware.keymaster@4.0-service.trustkernel,
+# gatekeeper.trustkernel.so, teed, TAs) must be extracted from the matching
+# vendor.img before enabling:
+#   TW_INCLUDE_CRYPTO := true
+#   TW_INCLUDE_CRYPTO_FBE := true
+#   TW_INCLUDE_FBE_METADATA_DECRYPT := true
+#   TW_USE_FSCRYPT_POLICY := 2
