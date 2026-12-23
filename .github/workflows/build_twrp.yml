@@ -6,6 +6,9 @@ on:
     branches:
       - main
       - master
+    paths-ignore:
+      - "README.md"
+      - ".github/workflows/publish_release.yml"
 
 jobs:
   build:
@@ -89,3 +92,20 @@ jobs:
             twrp/out/target/product/Z3_UP_2/vbmeta.img
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Publish GitHub pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IMG="${{ github.workspace }}/twrp/out/target/product/Z3_UP_2/boot.img"
+          SHA=$(sha256sum "$IMG" | awk '{print $1}')
+          SIZE=$(stat -c%s "$IMG")
+          TAG="twrp11-V09-run-${{ github.run_number }}"
+          NOTES=$(printf 'Automated build from commit `%s` (run #%s).\n\n- `boot.img`: `%s` bytes\n- SHA-256: `%s`\n\n> Built from **V09** kernel/DTB/TrustKernel blobs. Test first with `fastboot boot boot.img`.' \
+            "${{ github.sha }}" "${{ github.run_number }}" "$SIZE" "$SHA")
+          gh release create "$TAG" "$IMG" \
+            -R "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "TWRP 11 for LAVA Z3 UP 2 (V09 — run #${{ github.run_number }})" \
+            --notes "$NOTES"

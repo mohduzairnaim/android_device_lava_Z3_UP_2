@@ -24,7 +24,9 @@
 ## How to Build (GitHub Actions — Recommended)
 1. Push this directory to a GitHub repository (e.g. `android_device_lava_Z3_UP_2`).
 2. Go to the **Actions** tab → **Build TWRP for LAVA Z3 UP 2** → **Run workflow**.
-3. Wait for the build to finish and download the `TWRP-Z3_UP_2-boot-img` artifact (`boot.img`).
+3. Wait for the build to finish and download `boot.img` from the **Releases** page (or the `TWRP-Z3_UP_2-boot-img` workflow artifact).
+
+- **Latest pre-release:** [`v1.0.0-twrp11-V09`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/v1.0.0-twrp11-V09) (built from commit `06894f8`, run `#51315701240`)
 
 ## How to Build Locally (Linux, 16 GB+ RAM, 100 GB+ free disk)
 ```bash
