@@ -1,8 +1,8 @@
 # TWRP Device Tree for Lava Z3 UP 2 (`Z3_UP_2` / `k62v1_64_bsp`)
 
-> **Firmware Version Warning (Read First!)**
-> This tree was extracted and verified from **`Lava_Z3_UP_2_SW_V09_HW_V2.0_20240222`** (because the V01 zip on Google Drive hit Google's `downloadQuotaExceeded` / `userRateLimitExceeded` limits).
-> If your phone is currently running **V01**, **do NOT flash this `boot.img` permanently** without first matching firmware or replacing `prebuilt/kernel` and `prebuilt/dtb.img` with V01's stock copies. Always test first with `fastboot boot boot.img`.
+> **Firmware Version Warning**
+> This tree was extracted and verified from **`Lava_Z3_UP_2_SW_V09_HW_V2.0_20240222`**.
+> If your phone is currently running **V01**, do not flash this `boot.img` permanently without first matching firmware or replacing `prebuilt/kernel` and `prebuilt/dtb.img` with V01's stock copies. Always test first with `fastboot boot boot.img`.
 
 ## Verified Hardware / Firmware Specs
 | Field | Value |
@@ -21,14 +21,14 @@
 | Touchscreen / Display | `goodix,touch`, 720x1600 IPS LCD (`ro.sf.lcd_density=320`, 60 Hz) |
 | AVB | `SHA256_RSA2048`, rollback locations: recovery=1, vbmeta_system=2, boot=3, vbmeta_vendor=4 |
 
-## How to Build (GitHub Actions — Recommended)
+## How to Build (GitHub Actions)
 1. Push this directory to a GitHub repository (e.g. `android_device_lava_Z3_UP_2`).
 2. Go to the **Actions** tab → **Build TWRP for LAVA Z3 UP 2** → **Run workflow**.
 3. Wait for the build to finish and download `boot.img` from the **Releases** page (or the `TWRP-Z3_UP_2-boot-img` workflow artifact).
 
 - **Latest pre-release:** [`v1.0.0-twrp11-V09`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/v1.0.0-twrp11-V09) (built from commit `06894f8`, run `#51315701240`)
 
-## How to Build Locally (Linux, 16 GB+ RAM, 100 GB+ free disk)
+## How to Build Locally
 ```bash
 mkdir -p ~/twrp && cd ~/twrp
 repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-11
@@ -41,24 +41,24 @@ mka bootimage -j$(nproc)
 # Output: out/target/product/Z3_UP_2/boot.img
 ```
 
-## Flashing & Testing (Unlocked Bootloader Required)
-> Keep a copy of your exact **stock `boot.img`** and **`vbmeta.img`** before flashing anything.
+## Flashing & Testing
+> Requires an unlocked bootloader. Keep a copy of your exact **stock `boot.img`** and **`vbmeta.img`** before flashing.
 
 1. Reboot into fastboot (`adb reboot bootloader`).
 2. Disable AVB verification (if not already disabled):
    ```bash
    fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
    ```
-3. **Temporary test boot (recommended first!):**
+3. **Temporary test boot:**
    ```bash
    fastboot boot boot.img
    ```
 4. **Permanent install (Recovery-as-Boot):**
-   Once booted into TWRP, go to **Advanced → Flash Current TWRP** (do NOT blindly flash `boot.img` over your stock boot partition if it replaces your OS kernel/ramdisk on a different firmware version!).
+   Once booted into TWRP, go to **Advanced → Flash Current TWRP** only if your firmware matches **V09**.
    To restore stock, reflash your matching stock `boot.img` via `fastboot flash boot boot.img` (or SP Flash Tool / `mtkclient`).
 
 ## Switching This Tree to V01 Firmware
-If you obtain your V01 `boot.img`, replace:
+To use **V01** firmware, replace:
 - `prebuilt/kernel` (from unpacked V01 `boot.img`)
 - `prebuilt/dtb.img` (from unpacked V01 `boot.img`)
 - Update offsets/cmdline/fingerprint in `BoardConfig.mk` and `twrp_Z3_UP_2.mk` only if V01 differs.
