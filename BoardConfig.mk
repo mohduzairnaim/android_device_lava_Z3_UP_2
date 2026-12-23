@@ -6,6 +6,7 @@
 #
 
 DEVICE_PATH := device/lava/Z3_UP_2
+TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop
 
 # For building with minimal manifest
 ALLOW_MISSING_DEPENDENCIES := true

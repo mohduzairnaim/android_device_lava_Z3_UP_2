@@ -5,8 +5,6 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-LOCAL_PATH := device/lava/Z3_UP_2
-
 # API / VNDK
 PRODUCT_SHIPPING_API_LEVEL := 30
 TARGET_VNDK_VERSION := 30
@@ -42,6 +40,3 @@ PRODUCT_PACKAGES += \
     update_engine \
     update_verifier \
     update_engine_sideload
-
-# Device-specific recovery properties
-TARGET_SYSTEM_PROP += $(LOCAL_PATH)/system.prop
