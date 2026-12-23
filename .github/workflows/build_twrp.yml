@@ -21,6 +21,11 @@ jobs:
           sudo docker system prune -af || true
           df -h
 
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+        with:
+          path: device_tree
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -42,18 +47,20 @@ jobs:
           echo "$HOME/bin" >> $GITHUB_PATH
 
       - name: Initialize & sync TWRP 11 minimal manifest
-        working-directory: ${{ github.workspace }}/twrp
         run: |
-          mkdir -p ${{ github.workspace }}/twrp
+          mkdir -p "${{ github.workspace }}/twrp"
+          cd "${{ github.workspace }}/twrp"
           repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-11
           repo sync -c --force-sync --no-clone-bundle --no-tags -j$(nproc --all)
 
       - name: Copy device tree into TWRP source
         run: |
-          mkdir -p ${{ github.workspace }}/twrp/device/lava/Z3_UP_2
-          rsync -a --exclude='.git' --exclude='.github' --exclude='twrp' \
-            ${{ github.workspace }}/ ${{ github.workspace }}/twrp/device/lava/Z3_UP_2/
-          chmod +x ${{ github.workspace }}/twrp/device/lava/Z3_UP_2/recovery/root/system/bin/mtk_plpath_utils
+          mkdir -p "${{ github.workspace }}/twrp/device/lava/Z3_UP_2"
+          rsync -a --exclude='.git' --exclude='.github' \
+            "${{ github.workspace }}/device_tree/" "${{ github.workspace }}/twrp/device/lava/Z3_UP_2/"
+          chmod 0755 "${{ github.workspace }}/twrp/device/lava/Z3_UP_2/recovery/root/system/bin/mtk_plpath_utils"
+          chmod 0755 "${{ github.workspace }}/twrp/device/lava/Z3_UP_2/recovery/root/vendor/bin/teed"
+          chmod 0755 "${{ github.workspace }}/twrp/device/lava/Z3_UP_2/recovery/root/vendor/bin/hw/"*
 
       - name: Build TWRP bootimage
         working-directory: ${{ github.workspace }}/twrp
