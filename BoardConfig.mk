@@ -104,10 +104,11 @@ TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
 BOARD_AVB_ENABLE := true
 BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
 
-# Anti-rollback bypass
-PLATFORM_VERSION := 16.1.0
-PLATFORM_SECURITY_PATCH := 2099-12-31
-VENDOR_SECURITY_PATCH := 2099-12-31
+# Match stock V09 OS/vendor patch level so TrustKernel Keymaster 4.0 accepts FBE keys
+PLATFORM_VERSION := 11
+PLATFORM_SECURITY_PATCH := 2024-03-05
+VENDOR_SECURITY_PATCH := 2024-03-05
+BOOT_SECURITY_PATCH := 2019-06-06
 
 # TWRP Configuration
 TW_THEME := portrait_hdpi
@@ -117,6 +118,12 @@ TW_FRAMERATE := 60
 TW_HAS_MTP := true
 TW_USE_TOOLBOX := true
 TW_INPUT_BLACKLIST := "hbtp_vm"
+
+# File-Based Encryption (FBEv2 + Metadata Encryption via TrustKernel TEE)
+TW_INCLUDE_CRYPTO := true
+TW_INCLUDE_CRYPTO_FBE := true
+TW_INCLUDE_FBE_METADATA_DECRYPT := true
+TW_USE_FSCRYPT_POLICY := 2
 
 # Essential tools for Recovery-as-Boot & Dynamic Partitions
 TW_INCLUDE_REPACKTOOLS := true
@@ -138,13 +145,3 @@ TARGET_USES_LOGD := true
 # Optional: waterdrop notch offset (adjust after first boot if status bar is clipped)
 # TW_Y_OFFSET := 64
 # TW_H_OFFSET := -64
-
-# Note on File-Based Encryption (FBEv2 + Metadata Encryption, TrustKernel TEE):
-# Stock uses: fileencryption=aes-256-xts:aes-256-cts:v2,keydirectory=/metadata/vold/metadata_encryption
-# TrustKernel blobs (android.hardware.keymaster@4.0-service.trustkernel,
-# gatekeeper.trustkernel.so, teed, TAs) must be extracted from the matching
-# vendor.img before enabling:
-#   TW_INCLUDE_CRYPTO := true
-#   TW_INCLUDE_CRYPTO_FBE := true
-#   TW_INCLUDE_FBE_METADATA_DECRYPT := true
-#   TW_USE_FSCRYPT_POLICY := 2

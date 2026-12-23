@@ -61,5 +61,15 @@ If you obtain your V01 `boot.img`, replace:
 - `prebuilt/dtb.img` (from unpacked V01 `boot.img`)
 - Update offsets/cmdline/fingerprint in `BoardConfig.mk` and `twrp_Z3_UP_2.mk` only if V01 differs.
 
-## Notes on FBE Decryption
-Stock uses FBEv2 with metadata encryption backed by **TrustKernel TEE**. This initial bringup build leaves decryption disabled so TWRP boots cleanly without hanging on missing vendor TEE daemons. To enable decryption later, extract the TrustKernel `teed`, `keymaster@4.0-service.trustkernel`, `gatekeeper.trustkernel.so`, and TA blobs from the matching `vendor.img`, add their init services to `init.recovery.mt6765.rc`, and enable the `TW_INCLUDE_CRYPTO*` flags documented at the bottom of `BoardConfig.mk`.
+## TrustKernel FBEv2 Decryption & Boot Control
+This tree includes the extracted stock **V09** vendor decryption and boot control stack (~3.4 MB total):
+- `recovery/root/vendor/bin/teed`
+- `recovery/root/vendor/bin/hw/android.hardware.keymaster@4.0-service.trustkernel`
+- `recovery/root/vendor/bin/hw/android.hardware.gatekeeper@1.0-service`
+- `recovery/root/vendor/bin/hw/android.hardware.boot@1.1-service`
+- All recursively traced vendor `.so` dependencies (`libteec.so`, `libkeymaster4*.so`, `libkmsetkey.so`, `gatekeeper.trustkernel.so`, `kmsetkey.trustkernel.so`, `android.hardware.boot@1.0-impl-1.1-mtkimpl.so`, `libhidltransport.so`, `vendor.mediatek.hardware.keymaster_attestation@1.0/1.1.so`, `libsoft_attestation_cert.so`)
+- `recovery/root/vendor/app/t6/` (TAs, `cfg.ini`, and `keybox_crypt`)
+- Minimal `recovery/root/vendor/etc/vintf/manifest.xml` + `manifest/android.hardware.boot@1.1.xml`
+- Services wired in `init.recovery.mt6765.rc` / `init.recovery.mt6762.rc` and `BoardConfig.mk` (`TW_INCLUDE_CRYPTO`, `TW_INCLUDE_CRYPTO_FBE`, `TW_INCLUDE_FBE_METADATA_DECRYPT`, `TW_USE_FSCRYPT_POLICY := 2`, matching `2024-03-05` security patch level).
+
+> Note: TrustKernel TAs and Keymaster blobs come from **V09** (`LAVA_Z3_UP_2_SW_V09_HW_V2.0_20240222`). If your phone is still running **V01**, decryption may not unlock V01 keys until firmware matches or V01 blobs are substituted.

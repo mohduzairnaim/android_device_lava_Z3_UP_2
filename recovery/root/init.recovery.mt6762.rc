@@ -16,3 +16,75 @@ on post-fs
     symlink /dev/block/platform/bootdevice /dev/block/bootdevice
 
     exec u:r:update_engine:s0 root root -- /system/bin/mtk_plpath_utils
+
+    # Prepare TrustKernel TEE protected storage paths
+    mkdir /mnt/vendor/persist 0755 root root
+    mkdir /mnt/vendor/protect_f 0755 root root
+    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist wait rw
+    mount ext4 /dev/block/platform/bootdevice/by-name/protect1 /mnt/vendor/protect_f wait rw
+
+    mkdir /mnt/vendor/persist/t6 0755 root root
+    mkdir /mnt/vendor/protect_f/tee 0755 root root
+    mkdir /data/vendor/t6 0755 root root
+    mkdir /data/vendor/t6/fs 0755 root root
+    mkdir /data/vendor/t6/app 0755 root root
+
+    start vendor.boot-hal-1-1
+
+on property:hwservicemanager.ready=true
+    setprop vendor.trustkernel.fs.mode 3
+    setprop vendor.trustkernel.fs.state ready
+    start teed
+    start vendor.keymaster-4-0-trustkernel
+    start vendor.gatekeeper-1-0
+
+on property:ro.crypto.state=unsupported
+    stop teed
+    stop vendor.keymaster-4-0-trustkernel
+    stop vendor.gatekeeper-1-0
+
+on property:ro.crypto.state=unencrypted
+    stop teed
+    stop vendor.keymaster-4-0-trustkernel
+    stop vendor.gatekeeper-1-0
+
+on property:twrp.decrypt.done=true
+    setprop vendor.trustkernel.fs.state ready
+
+service teed /vendor/bin/teed \
+    --datapath /data/vendor/t6/fs \
+    --sptapath /data/vendor/t6/app \
+    --systapath /vendor/app/t6 \
+    --rpmbdev /dev/mmcblk0rpmb \
+    --rpmbdev /dev/rpmb0 \
+    --prot /mnt/vendor/persist/t6 \
+    --prot /mnt/vendor/protect_f/tee \
+    --logpath /tmp/tkcore.log \
+    --proprefix vendor.trustkernel
+    capabilities SYS_RAWIO
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    disabled
+
+service vendor.keymaster-4-0-trustkernel /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustkernel
+    interface android.hardware.keymaster@4.0::IKeymasterDevice default
+    user root
+    group root drmrpc
+    seclabel u:r:recovery:s0
+    disabled
+
+service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
+    interface android.hardware.gatekeeper@1.0::IGatekeeper default
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    disabled
+
+service vendor.boot-hal-1-1 /vendor/bin/hw/android.hardware.boot@1.1-service
+    interface android.hardware.boot@1.0::IBootControl default
+    interface android.hardware.boot@1.1::IBootControl default
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    disabled

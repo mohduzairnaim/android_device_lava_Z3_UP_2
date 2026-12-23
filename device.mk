@@ -21,17 +21,14 @@ AB_OTA_POSTINSTALL_CONFIG += \
     FILESYSTEM_TYPE_system=ext4 \
     POSTINSTALL_OPTIONAL_system=true
 
-# Boot control HAL (stock Virtual A/B uses android.hardware.boot@1.1-service)
+# HIDL interface libraries required by prebuilt stock HALs
+# (vendor/bin/hw/android.hardware.boot@1.1-service, keymaster@4.0, gatekeeper@1.0)
 PRODUCT_PACKAGES += \
-    android.hardware.boot@1.1-impl \
-    android.hardware.boot@1.1-service \
-    bootctrl.mt6765
-
-PRODUCT_STATIC_BOOT_CONTROL_HAL := \
-    bootctrl.mt6765 \
-    libgptutils \
-    libz \
-    libcutils
+    android.hardware.boot@1.0 \
+    android.hardware.boot@1.1 \
+    android.hardware.gatekeeper@1.0 \
+    android.hardware.keymaster@3.0 \
+    android.hardware.keymaster@4.0
 
 # Fastbootd HAL (for flashing dynamic partitions)
 PRODUCT_PACKAGES += \
