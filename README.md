@@ -22,8 +22,8 @@
 | AVB | `SHA256_RSA2048`, rollback locations: recovery=1, vbmeta_system=2, boot=3, vbmeta_vendor=4 |
 
 ## Latest Pre-Releases (V01)
-- **TWRP 11 (`main`):** [`twrp11-V01-run-4`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-4)
-- **OrangeFox 11 (`fox_11.0`):** [`orangefox11-V01-run-4`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-4)
+- **TWRP 11 (`main`):** [`twrp11-V01-run-5`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-5)
+- **OrangeFox 11 (`fox_11.0`):** [`orangefox11-V01-run-5`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-5)
 
 ## How to Build (GitHub Actions)
 1. Go to the **Actions** tab.
