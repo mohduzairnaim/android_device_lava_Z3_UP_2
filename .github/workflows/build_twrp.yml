@@ -84,6 +84,31 @@ jobs:
           print("Patched", p)
           PY
 
+      - name: Patch Unmap_Super_Devices for missing GSI logical partitions
+        run: |
+          python3 - <<'PY'
+          p = "${{ github.workspace }}/twrp/bootable/recovery/partitionmanager.cpp"
+          src = open(p, "r").read()
+          old = (
+              '\t\t\tLOGINFO("removing dynamic partition: %s\\n", blk_device_partition.c_str());\n'
+              '\t\t\tdestroyed = DestroyLogicalPartition(blk_device_partition);'
+          )
+          new = (
+              '\t\t\tstd::string blk_device_partition_path = "/dev/block/mapper/" + blk_device_partition;\n'
+              '\t\t\tstruct stat st_part;\n'
+              '\t\t\tif (lstat(blk_device_partition_path.c_str(), &st_part) == 0) {\n'
+              '\t\t\t\tLOGINFO("removing dynamic partition: %s\\n", blk_device_partition.c_str());\n'
+              '\t\t\t\tdestroyed = DestroyLogicalPartition(blk_device_partition);\n'
+              '\t\t\t} else {\n'
+              '\t\t\t\tLOGINFO("skipping missing dynamic partition: %s\\n", blk_device_partition.c_str());\n'
+              '\t\t\t\tdestroyed = true;\n'
+              '\t\t\t}'
+          )
+          assert src.count(old) == 1, f"Expected 1 match in {p}, got {src.count(old)}"
+          open(p, "w").write(src.replace(old, new, 1))
+          print("Patched", p)
+          PY
+
       - name: Build TWRP bootimage
         working-directory: ${{ github.workspace }}/twrp
         run: |

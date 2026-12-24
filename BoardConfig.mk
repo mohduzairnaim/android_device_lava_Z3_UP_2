@@ -143,6 +143,6 @@ RECOVERY_SDCARD_ON_DATA := true
 TWRP_INCLUDE_LOGCAT := true
 TARGET_USES_LOGD := true
 
-# Optional: waterdrop notch offset (adjust after first boot if status bar is clipped)
-# TW_Y_OFFSET := 64
-# TW_H_OFFSET := -64
+# Waterdrop notch offset (fixes clipped status bar clock on 720x1600 display)
+TW_Y_OFFSET := 64
+TW_H_OFFSET := -64

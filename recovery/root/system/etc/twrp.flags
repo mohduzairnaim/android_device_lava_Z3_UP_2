@@ -13,7 +13,7 @@
 /vbmeta_vendor         emmc     /dev/block/platform/bootdevice/by-name/vbmeta_vendor                          flags=display="VBMeta Vendor";slotselect;backup=1;flashimg=1
 
 # OEM / Misc
-/lava                  ext4     /dev/block/platform/bootdevice/by-name/lava                                   flags=display="Lava";backup=1;wipeingui
+/lava                  emmc     /dev/block/platform/bootdevice/by-name/lava                                   flags=display="Lava";backup=1;flashimg=1
 /metadata              ext4     /dev/block/platform/bootdevice/by-name/md_udc                                 flags=display="Metadata";backup=1
 /logo                  emmc     /dev/block/platform/bootdevice/by-name/logo                                   flags=display="Logo";backup=1;flashimg=1
 /misc                  emmc     /dev/block/platform/bootdevice/by-name/para                                   flags=display="Misc"
@@ -25,7 +25,7 @@
 /nvdata                ext4     /dev/block/platform/bootdevice/by-name/nvdata                                 flags=display="NVData";backup=1
 /nvcfg                 ext4     /dev/block/platform/bootdevice/by-name/nvcfg                                  flags=display="NVCfg";backup=1;subpartitionof=/nvdata
 /nvram                 emmc     /dev/block/platform/bootdevice/by-name/nvram                                  flags=display="NVRAM";backup=1
-/persist               ext4     /dev/block/platform/bootdevice/by-name/persist                                flags=display="Persist";backup=1
+/mnt/vendor/persist    ext4     /dev/block/platform/bootdevice/by-name/persist                                flags=display="Persist";backup=1
 /proinfo               emmc     /dev/block/platform/bootdevice/by-name/proinfo                                flags=display="Proinfo";backup=1
 
 # External Storage
