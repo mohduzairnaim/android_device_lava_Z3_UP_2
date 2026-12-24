@@ -63,8 +63,26 @@ jobs:
           rsync -a --exclude='.git' --exclude='.github' \
             "${{ github.workspace }}/device_tree/" "${{ github.workspace }}/twrp/device/lava/Z3_UP_2/"
           chmod 0755 "${{ github.workspace }}/twrp/device/lava/Z3_UP_2/recovery/root/system/bin/mtk_plpath_utils"
+          chmod 0755 "${{ github.workspace }}/twrp/device/lava/Z3_UP_2/recovery/root/system/bin/prep_tk_decrypt.sh"
           chmod 0755 "${{ github.workspace }}/twrp/device/lava/Z3_UP_2/recovery/root/vendor/bin/teed"
           chmod 0755 "${{ github.workspace }}/twrp/device/lava/Z3_UP_2/recovery/root/vendor/bin/hw/"*
+
+      - name: Patch KeyStorage.cpp for missing stretching file (Android 12+ compatibility)
+        run: |
+          python3 - <<'PY'
+          p = "${{ github.workspace }}/twrp/bootable/recovery/crypto/fscrypt/KeyStorage.cpp"
+          src = open(p, "r").read()
+          old = '    if (!readFileToString(dir + "/" + kFn_stretching, &stretching)) return false;'
+          new = (
+              '    if (!readFileToString(dir + "/" + kFn_stretching, &stretching)) {\n'
+              '        LOG(WARNING) << "Missing stretching file in " << dir << ", defaulting to nopassword";\n'
+              '        stretching = kStretch_nopassword;\n'
+              '    }'
+          )
+          assert src.count(old) == 1, f"Expected 1 match in {p}, got {src.count(old)}"
+          open(p, "w").write(src.replace(old, new, 1))
+          print("Patched", p)
+          PY
 
       - name: Build TWRP bootimage
         working-directory: ${{ github.workspace }}/twrp
