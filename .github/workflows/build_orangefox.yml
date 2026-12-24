@@ -1,0 +1,137 @@
+name: Build OrangeFox for LAVA Z3 UP 2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build OrangeFox 11 (boot.img)
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Maximize runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker system prune -af || true
+          df -h
+
+      - name: Checkout OrangeFox device tree (fox_11.0)
+        uses: actions/checkout@v4
+        with:
+          ref: fox_11.0
+          path: device_tree
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
+            lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev \
+            libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush \
+            rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 \
+            python-is-python3 cpio libarchive-tools patch
+
+      - name: Configure git and install repo
+        run: |
+          git config --global user.name "OrangeFox Builder"
+          git config --global user.email "builder@users.noreply.github.com"
+          mkdir -p ~/bin
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o ~/bin/repo
+          chmod a+x ~/bin/repo
+          echo "$HOME/bin" >> $GITHUB_PATH
+
+      - name: Initialize & sync TWRP 11 minimal manifest
+        run: |
+          mkdir -p "${{ github.workspace }}/fox"
+          cd "${{ github.workspace }}/fox"
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-11
+          repo sync -c --force-sync --no-clone-bundle --no-tags -j$(nproc --all)
+
+      - name: Patch manifest and clone OrangeFox fox_11.0 sources
+        run: |
+          git clone --depth=1 https://gitlab.com/OrangeFox/sync.git "${{ github.workspace }}/ofox_sync"
+          cd "${{ github.workspace }}/fox/build"
+          patch -p1 < "${{ github.workspace }}/ofox_sync/legacy/patches/patch-manifest-fox_11.0.diff"
+
+          echo "=== Cloning OrangeFox bootable/recovery (fox_11.0) ==="
+          cd "${{ github.workspace }}/fox/bootable"
+          rm -rf recovery
+          git clone --depth=1 --recurse-submodules https://gitlab.com/OrangeFox/bootable/Recovery.git -b fox_11.0 recovery
+          if [ ! -f recovery/gui/theme/portrait_hdpi/ui.xml ]; then
+            echo "Theme missing; cloning OrangeFox/misc/theme..."
+            rm -rf recovery/gui/theme
+            git clone --depth=1 https://gitlab.com/OrangeFox/misc/theme.git recovery/gui/theme
+          fi
+
+          echo "=== Cloning OrangeFox vendor/recovery (fox_11.0) ==="
+          cd "${{ github.workspace }}/fox/vendor"
+          rm -rf recovery
+          git clone --depth=1 https://gitlab.com/OrangeFox/vendor/recovery.git -b fox_11.0 recovery
+
+      - name: Copy device tree into OrangeFox source
+        run: |
+          mkdir -p "${{ github.workspace }}/fox/device/lava/Z3_UP_2"
+          rsync -a --exclude='.git' --exclude='.github' \
+            "${{ github.workspace }}/device_tree/" "${{ github.workspace }}/fox/device/lava/Z3_UP_2/"
+          chmod 0755 "${{ github.workspace }}/fox/device/lava/Z3_UP_2/orangefox_env.sh"
+          chmod 0755 "${{ github.workspace }}/fox/device/lava/Z3_UP_2/recovery/root/system/bin/mtk_plpath_utils"
+          chmod 0755 "${{ github.workspace }}/fox/device/lava/Z3_UP_2/recovery/root/vendor/bin/teed"
+          chmod 0755 "${{ github.workspace }}/fox/device/lava/Z3_UP_2/recovery/root/vendor/bin/hw/"*
+
+      - name: Build OrangeFox bootimage
+        shell: bash
+        working-directory: ${{ github.workspace }}/fox
+        run: |
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          source device/lava/Z3_UP_2/orangefox_env.sh
+          source build/envsetup.sh
+          lunch twrp_Z3_UP_2-eng
+          mka adbd bootimage -j$(nproc --all)
+
+      - name: Report output image sizes
+        if: always()
+        run: |
+          OUT="${{ github.workspace }}/fox/out/target/product/Z3_UP_2"
+          ls -lh "$OUT"/*.img "$OUT"/OrangeFox* 2>/dev/null || true
+
+      - name: Verify boot.img size
+        run: |
+          IMG="${{ github.workspace }}/fox/out/target/product/Z3_UP_2/boot.img"
+          ls -lh "$IMG"
+          SIZE=$(stat -c%s "$IMG")
+          LIMIT=33554432
+          echo "boot.img size: $SIZE bytes (partition limit: $LIMIT bytes)"
+          test "$SIZE" -le "$LIMIT"
+
+      - name: Upload OrangeFox boot.img artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-Z3_UP_2-boot-img
+          path: |
+            fox/out/target/product/Z3_UP_2/boot.img
+            fox/out/target/product/Z3_UP_2/OrangeFox*.img
+            fox/out/target/product/Z3_UP_2/OrangeFox*.md5
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish OrangeFox GitHub pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OUT="${{ github.workspace }}/fox/out/target/product/Z3_UP_2"
+          IMG="$OUT/boot.img"
+          SHA=$(sha256sum "$IMG" | awk '{print $1}')
+          SIZE=$(stat -c%s "$IMG")
+          TAG="orangefox11-V09-run-${{ github.run_number }}"
+          NOTES=$(printf 'Automated **OrangeFox Recovery 11 (`fox_11.0`)** build for **LAVA Z3 UP 2** (`k62v1_64_bsp` / `mt6765`), run #%s.\n\n- `boot.img`: `%s` bytes (32 MiB partition limit)\n- SHA-256: `%s`\n- Branch: `fox_11.0` (`CONFIG_RD_GZIP=y` ramdisk, TrustKernel Keymaster 4.0)\n\n> Built from **V09** (`Lava_Z3_UP_2_SW_V09_HW_V2.0_20240222`) kernel/DTB/TrustKernel blobs. Test first with `fastboot boot boot.img`. Keep stock `boot.img` and `vbmeta.img` backups.' \
+            "${{ github.run_number }}" "$SIZE" "$SHA")
+          gh release create "$TAG" "$IMG" \
+            -R "${{ github.repository }}" \
+            --target fox_11.0 \
+            --prerelease \
+            --title "OrangeFox 11 for LAVA Z3 UP 2 (V09 — run #${{ github.run_number }})" \
+            --notes "$NOTES"
