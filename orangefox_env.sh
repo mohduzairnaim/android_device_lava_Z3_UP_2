@@ -13,7 +13,7 @@ export FOX_RECOVERY_SYSTEM_PARTITION="/dev/block/mapper/system"
 export FOX_RECOVERY_VENDOR_PARTITION="/dev/block/mapper/vendor"
 export OF_DYNAMIC_FULL_SIZE=4294967296
 
-# Kernel & Crypto (stock V09 Linux 4.19.127, gzip ramdisk only, TrustKernel KM 4.0)
+# Kernel & Crypto (stock V01 Linux 4.19.127, gzip ramdisk only, TrustKernel KM 4.0)
 export OF_FORCE_PREBUILT_KERNEL=1
 export OF_DEFAULT_KEYMASTER_VERSION=4.0
 export OF_FBE_METADATA_MOUNT_IGNORE=1
@@ -49,4 +49,4 @@ export FOX_EXTREME_SIZE_REDUCTION=1
 
 # Maintainer tag
 export OF_MAINTAINER="mohduzairnaim"
-export FOX_VARIANT="V09"
+export FOX_VARIANT="V01"
