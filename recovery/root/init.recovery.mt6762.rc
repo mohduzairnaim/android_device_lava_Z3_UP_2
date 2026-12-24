@@ -2,29 +2,44 @@ on init
     setprop sys.usb.configfs 1
     setprop sys.usb.ffs.aio_compat 1
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
+    write /proc/sys/kernel/panic_on_oops 0
 
 on fs
-    # Distinguish USB CDP vs SDP and activate gadget for ADB/MTP even when ro.debuggable=1
     write /sys/class/udc/musb-hdrc/device/cmode 2
     start adbd
 
 on post-fs
     symlink /dev/block/platform/bootdevice /dev/block/bootdevice
-
     exec u:r:recovery:s0 root root -- /system/bin/mtk_plpath_utils
 
-    # Prepare TrustKernel TEE protected storage paths
+    # Mount persist and protect1 (also at /protect_f)
     mkdir /mnt/vendor/persist 0755 root root
     mkdir /mnt/vendor/protect_f 0755 root root
+    mkdir /protect_f 0755 root root
     mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist rw
     mount ext4 /dev/block/platform/bootdevice/by-name/protect1 /mnt/vendor/protect_f rw
+    mount ext4 /dev/block/platform/bootdevice/by-name/protect1 /protect_f rw
 
-    mkdir /mnt/vendor/persist/t6 0755 root root
-    mkdir /mnt/vendor/protect_f/tee 0755 root root
-    symlink /mnt/vendor/protect_f /protect_f
-    mkdir /data/vendor/t6 0755 root root
-    mkdir /data/vendor/t6/fs 0755 root root
-    mkdir /data/vendor/t6/app 0755 root root
+    mkdir /mnt/vendor/persist/t6 0775 system system
+    chown system system /mnt/vendor/persist/t6
+    mkdir /mnt/vendor/protect_f/tee 0775 system system
+    chown system system /mnt/vendor/protect_f/tee
+
+    chmod 0777 /tmp
+    mkdir /tmp/t6 0775 system system
+    chown system system /tmp/t6
+    mkdir /tmp/t6/fs 0775 system system
+    chown system system /tmp/t6/fs
+    mkdir /tmp/t6/app 0775 system system
+    chown system system /tmp/t6/app
+
+    # Android init chown/chmod accept one path per line
+    chown system system /dev/tkcoredrv
+    chmod 0660 /dev/tkcoredrv
+    chown system system /dev/mmcblk0rpmb
+    chmod 0660 /dev/mmcblk0rpmb
+    chown system system /dev/rpmb0
+    chmod 0660 /dev/rpmb0
 
     start vendor.boot-hal-1-1
 
@@ -32,60 +47,50 @@ on property:hwservicemanager.ready=true
     setprop vendor.trustkernel.fs.mode 3
     setprop vendor.trustkernel.fs.state ready
     start teed
-    start vendor.keymaster-4-0-trustkernel
     start vendor.gatekeeper-1-0
+    start prep_tk_decrypt
 
-on property:ro.crypto.state=unsupported
-    stop teed
-    stop vendor.keymaster-4-0-trustkernel
-    stop vendor.gatekeeper-1-0
+service prep_tk_decrypt /system/bin/sh /system/bin/prep_tk_decrypt.sh
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    oneshot
+    disabled
 
-on property:ro.crypto.state=unencrypted
-    stop teed
-    stop vendor.keymaster-4-0-trustkernel
-    stop vendor.gatekeeper-1-0
-
-on property:twrp.decrypt.done=true
-    setprop vendor.trustkernel.fs.state ready
-
-# TrustKernel TEE daemon (verified flags from teed v2.3p10.m2)
 service teed /vendor/bin/teed \
-    --datapath /data/vendor/t6/fs \
-    --sptapath /data/vendor/t6/app \
+    --datapath /tmp/t6/fs \
+    --sptapath /tmp/t6/app \
     --systapath /vendor/app/t6 \
     --sdrpmbdev /dev/mmcblk0rpmb \
     --prot /mnt/vendor/protect_f/tee \
-    --logpath /tmp/tkcore.log \
+    --logpath /tmp/t6/tkcore.log \
     --proprefix vendor.trustkernel
     setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
     capabilities SYS_RAWIO
-    user root
-    group root
+    user system
+    group system
     seclabel u:r:recovery:s0
     oneshot
     disabled
 
-# Keymaster 4.0 (TrustKernel)
 service vendor.keymaster-4-0-trustkernel /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustkernel
     interface android.hardware.keymaster@4.0::IKeymasterDevice default
     setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
-    user root
-    group root drmrpc
+    user system
+    group system drmrpc
     seclabel u:r:recovery:s0
     oneshot
     disabled
 
-# Gatekeeper 1.0 (TrustKernel)
 service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
     interface android.hardware.gatekeeper@1.0::IGatekeeper default
     setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
-    user root
-    group root
+    user system
+    group system
     seclabel u:r:recovery:s0
     oneshot
     disabled
 
-# Boot Control 1.1 (stock MTK Virtual A/B)
 service vendor.boot-hal-1-1 /vendor/bin/hw/android.hardware.boot@1.1-service
     interface android.hardware.boot@1.0::IBootControl default
     interface android.hardware.boot@1.1::IBootControl default
