@@ -88,8 +88,14 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
           source device/lava/Z3_UP_2/orangefox_env.sh
+          set +e
           source build/envsetup.sh
           lunch twrp_Z3_UP_2-eng
+          LUNCH_RC=$?
+          set -e
+          test "$LUNCH_RC" -eq 0
+          echo "=== Verifying OrangeFox env capture ==="
+          ls -la /tmp/Z3/fox_env.sh || true
           mka adbd bootimage -j$(nproc --all)
 
       - name: Report output image sizes
