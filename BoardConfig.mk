@@ -111,9 +111,9 @@ PLATFORM_SECURITY_PATCH := 2024-03-05
 VENDOR_SECURITY_PATCH := 2024-03-05
 BOOT_SECURITY_PATCH := 2019-06-06
 
-# TWRP Configuration
+# TWRP / OrangeFox Configuration (trimmed for 32 MB gzip Recovery-as-Boot)
 TW_THEME := portrait_hdpi
-TW_EXTRA_LANGUAGES := true
+TW_EXTRA_LANGUAGES :=
 TW_SCREEN_BLANK_ON_BOOT := true
 TW_FRAMERATE := 60
 TW_HAS_MTP := true
@@ -132,11 +132,13 @@ TW_INCLUDE_RESETPROP := true
 TW_INCLUDE_LIBRESETPROP := true
 TW_INCLUDE_LPTOOLS := true
 TW_INCLUDE_FASTBOOTD := true
-TW_INCLUDE_NTFS_3G := true
+TW_INCLUDE_NTFS_3G :=
 
-# Keep boot.img lean to fit comfortably within 32 MB boot partition
+# Keep boot.img lean to fit within 32 MB boot partition (kernel supports gzip only)
 TW_EXCLUDE_TWRPAPP := true
 TW_EXCLUDE_APEX := true
+TW_EXCLUDE_TZDATA := true
+TW_EXCLUDE_LPDUMP := true
 RECOVERY_SDCARD_ON_DATA := true
 
 # Debugging
