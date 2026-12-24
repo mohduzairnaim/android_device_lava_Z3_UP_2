@@ -1,6 +1,7 @@
 on init
     setprop sys.usb.configfs 1
     setprop sys.usb.ffs.aio_compat 1
+    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
 
 on fs
     # Distinguish USB CDP vs SDP and activate gadget for ADB/MTP even when ro.debuggable=1
@@ -8,23 +9,19 @@ on fs
     start adbd
 
 on post-fs
-    # Support A/B feature for eMMC boot region
-    symlink /dev/block/sda /dev/block/mmcblk0boot0
-    symlink /dev/block/sdb /dev/block/mmcblk0boot1
-    symlink /dev/block/mmcblk0boot0 /dev/block/platform/bootdevice/by-name/preloader_a
-    symlink /dev/block/mmcblk0boot1 /dev/block/platform/bootdevice/by-name/preloader_b
     symlink /dev/block/platform/bootdevice /dev/block/bootdevice
 
-    exec u:r:update_engine:s0 root root -- /system/bin/mtk_plpath_utils
+    exec u:r:recovery:s0 root root -- /system/bin/mtk_plpath_utils
 
     # Prepare TrustKernel TEE protected storage paths
     mkdir /mnt/vendor/persist 0755 root root
     mkdir /mnt/vendor/protect_f 0755 root root
-    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist wait rw
-    mount ext4 /dev/block/platform/bootdevice/by-name/protect1 /mnt/vendor/protect_f wait rw
+    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist rw
+    mount ext4 /dev/block/platform/bootdevice/by-name/protect1 /mnt/vendor/protect_f rw
 
     mkdir /mnt/vendor/persist/t6 0755 root root
     mkdir /mnt/vendor/protect_f/tee 0755 root root
+    symlink /mnt/vendor/protect_f /protect_f
     mkdir /data/vendor/t6 0755 root root
     mkdir /data/vendor/t6/fs 0755 root root
     mkdir /data/vendor/t6/app 0755 root root
@@ -49,47 +46,52 @@ on property:ro.crypto.state=unencrypted
     stop vendor.gatekeeper-1-0
 
 on property:twrp.decrypt.done=true
-    # Keep TrustKernel services alive while in TWRP for backup/format operations
     setprop vendor.trustkernel.fs.state ready
 
-# TrustKernel TEE daemon (stock args from vendor/etc/init/trustkernel.rc)
+# TrustKernel TEE daemon (verified flags from teed v2.3p10.m2)
 service teed /vendor/bin/teed \
     --datapath /data/vendor/t6/fs \
     --sptapath /data/vendor/t6/app \
     --systapath /vendor/app/t6 \
-    --rpmbdev /dev/mmcblk0rpmb \
-    --rpmbdev /dev/rpmb0 \
-    --prot /mnt/vendor/persist/t6 \
+    --sdrpmbdev /dev/mmcblk0rpmb \
     --prot /mnt/vendor/protect_f/tee \
     --logpath /tmp/tkcore.log \
     --proprefix vendor.trustkernel
+    setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
     capabilities SYS_RAWIO
     user root
     group root
     seclabel u:r:recovery:s0
+    oneshot
     disabled
 
 # Keymaster 4.0 (TrustKernel)
 service vendor.keymaster-4-0-trustkernel /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustkernel
     interface android.hardware.keymaster@4.0::IKeymasterDevice default
+    setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
     user root
     group root drmrpc
     seclabel u:r:recovery:s0
+    oneshot
     disabled
 
 # Gatekeeper 1.0 (TrustKernel)
 service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
     interface android.hardware.gatekeeper@1.0::IGatekeeper default
+    setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
     user root
     group root
     seclabel u:r:recovery:s0
+    oneshot
     disabled
 
 # Boot Control 1.1 (stock MTK Virtual A/B)
 service vendor.boot-hal-1-1 /vendor/bin/hw/android.hardware.boot@1.1-service
     interface android.hardware.boot@1.0::IBootControl default
     interface android.hardware.boot@1.1::IBootControl default
+    setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
     user root
     group root
     seclabel u:r:recovery:s0
+    oneshot
     disabled

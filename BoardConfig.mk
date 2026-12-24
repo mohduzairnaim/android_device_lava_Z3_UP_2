@@ -59,7 +59,7 @@ BOARD_KERNEL_PAGESIZE := 2048
 BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 
-# Prebuilt kernel & DT Table (Linux 4.19.127, LAVA_Z3_UP_2_SW_V09_HW_V2.0_20240222)
+# Prebuilt kernel & DT Table (Linux 4.19.127, Lava_z3_up_stockRom.zip / LAVA_Z3_UP_2b_SW_V01_HW_V2.0.0)
 TARGET_FORCE_PREBUILT_KERNEL := true
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
 TARGET_PREBUILT_DTB := $(DEVICE_PATH)/prebuilt/dtb.img
@@ -105,10 +105,10 @@ TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
 BOARD_AVB_ENABLE := true
 BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
 
-# Match stock V09 OS/vendor patch level so TrustKernel Keymaster 4.0 accepts FBE keys
+# Match stock V01 OS/vendor patch level so TrustKernel Keymaster 4.0 accepts FBE keys
 PLATFORM_VERSION := 11
-PLATFORM_SECURITY_PATCH := 2024-03-05
-VENDOR_SECURITY_PATCH := 2024-03-05
+PLATFORM_SECURITY_PATCH := 2022-05-05
+VENDOR_SECURITY_PATCH := 2022-05-05
 BOOT_SECURITY_PATCH := 2019-06-06
 
 # TWRP Configuration

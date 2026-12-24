@@ -101,12 +101,12 @@ jobs:
           IMG="${{ github.workspace }}/twrp/out/target/product/Z3_UP_2/boot.img"
           SHA=$(sha256sum "$IMG" | awk '{print $1}')
           SIZE=$(stat -c%s "$IMG")
-          TAG="twrp11-V09-run-${{ github.run_number }}"
-          NOTES=$(printf 'Automated build from commit `%s` (run #%s).\n\n- `boot.img`: `%s` bytes\n- SHA-256: `%s`\n\n> Built from **V09** kernel/DTB/TrustKernel blobs. Test first with `fastboot boot boot.img`.' \
+          TAG="twrp11-V01-run-${{ github.run_number }}"
+          NOTES=$(printf 'Automated TWRP 11 build from commit `%s` (run #%s), using `Lava_z3_up_stockRom.zip` (V01 / `Z3_UP_2b`, patch `2022-05-05`).\n\n- `boot.img`: `%s` bytes\n- SHA-256: `%s`\n\n> Test first with `fastboot boot boot.img`. Keep stock `boot.img` and `vbmeta.img` backups.' \
             "${{ github.sha }}" "${{ github.run_number }}" "$SIZE" "$SHA")
           gh release create "$TAG" "$IMG" \
             -R "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --prerelease \
-            --title "TWRP 11 for LAVA Z3 UP 2 (V09 — run #${{ github.run_number }})" \
+            --title "TWRP 11 for LAVA Z3 UP 2 (V01 — run #${{ github.run_number }})" \
             --notes "$NOTES"

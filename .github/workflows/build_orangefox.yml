@@ -132,12 +132,12 @@ jobs:
           IMG="$OUT/boot.img"
           SHA=$(sha256sum "$IMG" | awk '{print $1}')
           SIZE=$(stat -c%s "$IMG")
-          TAG="orangefox11-V09-run-${{ github.run_number }}"
-          NOTES=$(printf 'Automated **OrangeFox Recovery 11 (`fox_11.0`)** build for **LAVA Z3 UP 2** (`k62v1_64_bsp` / `mt6765`), run #%s.\n\n- `boot.img`: `%s` bytes (32 MiB partition limit)\n- SHA-256: `%s`\n- Branch: `fox_11.0` (`CONFIG_RD_GZIP=y` ramdisk, TrustKernel Keymaster 4.0)\n\n> Built from **V09** (`Lava_Z3_UP_2_SW_V09_HW_V2.0_20240222`) kernel/DTB/TrustKernel blobs. Test first with `fastboot boot boot.img`. Keep stock `boot.img` and `vbmeta.img` backups.' \
+          TAG="orangefox11-V01-run-${{ github.run_number }}"
+          NOTES=$(printf 'Automated **OrangeFox Recovery 11 (`fox_11.0`)** build for **LAVA Z3 UP 2** (`k62v1_64_bsp` / `mt6765`), run #%s, using `Lava_z3_up_stockRom.zip` (V01 / `Z3_UP_2b`, patch `2022-05-05`).\n\n- `boot.img`: `%s` bytes (32 MiB partition limit)\n- SHA-256: `%s`\n- Branch: `fox_11.0` (`CONFIG_RD_GZIP=y` ramdisk, TrustKernel Keymaster 4.0)\n\n> Test first with `fastboot boot boot.img`. Keep stock `boot.img` and `vbmeta.img` backups.' \
             "${{ github.run_number }}" "$SIZE" "$SHA")
           gh release create "$TAG" "$IMG" \
             -R "${{ github.repository }}" \
             --target fox_11.0 \
             --prerelease \
-            --title "OrangeFox 11 for LAVA Z3 UP 2 (V09 — run #${{ github.run_number }})" \
+            --title "OrangeFox 11 for LAVA Z3 UP 2 (V01 — run #${{ github.run_number }})" \
             --notes "$NOTES"
