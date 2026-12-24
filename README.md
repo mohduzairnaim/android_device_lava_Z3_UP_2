@@ -22,8 +22,8 @@
 | AVB | `SHA256_RSA2048`, rollback locations: recovery=1, vbmeta_system=2, boot=3, vbmeta_vendor=4 |
 
 ## Latest Pre-Releases (V01)
-- **TWRP 11 (`main`):** [`twrp11-V01-run-3`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-3)
-- **OrangeFox 11 (`fox_11.0`):** [`orangefox11-V01-run-3`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-3)
+- **TWRP 11 (`main`):** [`twrp11-V01-run-4`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-4)
+- **OrangeFox 11 (`fox_11.0`):** [`orangefox11-V01-run-4`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-4)
 
 ## How to Build (GitHub Actions)
 1. Go to the **Actions** tab.
@@ -68,12 +68,14 @@ mka bootimage -j$(nproc)
    ```
 
 ## TrustKernel FBEv2 Decryption & Boot Control
-This tree includes the extracted vendor decryption and boot control stack (verified byte-for-byte identical between V01 and V09):
-- `recovery/root/vendor/bin/teed` (configured with `--sdrpmbdev /dev/mmcblk0rpmb` and `/protect_f -> /mnt/vendor/protect_f`)
+This tree includes the extracted vendor decryption and boot control stack:
+- `recovery/root/vendor/bin/teed` (launched directly as `system:system` with `capabilities SYS_RAWIO`, `--sdrpmbdev /dev/mmcblk0rpmb`, and `/protect_f`)
 - `recovery/root/vendor/bin/hw/android.hardware.keymaster@4.0-service.trustkernel`
 - `recovery/root/vendor/bin/hw/android.hardware.gatekeeper@1.0-service`
 - `recovery/root/vendor/bin/hw/android.hardware.boot@1.1-service`
 - `recovery/root/system/etc/ld.config.txt` (includes `/vendor/${LIB}` and `/vendor/${LIB}/hw`)
-- All recursively traced vendor `.so` dependencies and `recovery/root/vendor/app/t6/` TAs
-- Minimal `recovery/root/vendor/etc/vintf/manifest.xml` + `manifest/android.hardware.boot@1.1.xml`
-- Services wired in both `init.recovery.mt6762.rc` and `init.recovery.mt6765.rc` (`u:r:recovery:s0`, `oneshot`, explicit `LD_LIBRARY_PATH`).
+- `recovery/root/system/etc/vintf/manifest.xml` (declares `android.hidl.manager@1.2`, `base@1.0`, `token@1.0`, and `allocator@1.0`)
+- `recovery/root/vendor/etc/vintf/manifest.xml` + `manifest/android.hardware.boot@1.1.xml`
+- `recovery/root/system/bin/prep_tk_decrypt.sh` (syncs `ro.build.version.release` and `security_patch` from `/system/build.prop` before starting Keymaster)
+- `KeyStorage.cpp` build patch (defaults missing `stretching` to `nopassword`)
+- Single-path `0660 system:system` perms on `/dev/tkcoredrv`, `/dev/mmcblk0rpmb`, and `/dev/rpmb0`, `panic_on_oops 0`, and `errors=remount-ro` in `init.recovery.mt6762.rc`, `init.recovery.mt6765.rc`, and fstabs.
