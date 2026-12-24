@@ -22,8 +22,8 @@
 | AVB | `SHA256_RSA2048`, rollback locations: recovery=1, vbmeta_system=2, boot=3, vbmeta_vendor=4 |
 
 ## Latest Pre-Releases (V01)
-- **TWRP 11 (`main`):** [`twrp11-V01-run-5`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-5)
-- **OrangeFox 11 (`fox_11.0`):** [`orangefox11-V01-run-5`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-5)
+- **TWRP 11 (`main`):** [`twrp11-V01-run-6`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-6)
+- **OrangeFox 11 (`fox_11.0`):** [`orangefox11-V01-run-6`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-6)
 
 ## How to Build (GitHub Actions)
 1. Go to the **Actions** tab.
@@ -78,4 +78,6 @@ This tree includes the extracted vendor decryption and boot control stack:
 - `recovery/root/vendor/etc/vintf/manifest.xml` + `manifest/android.hardware.boot@1.1.xml`
 - `recovery/root/system/bin/prep_tk_decrypt.sh` (syncs `ro.build.version.release` and `security_patch` from `/system/build.prop` before starting Keymaster)
 - `KeyStorage.cpp` build patch (defaults missing `stretching` to `nopassword`)
+- `install_keyring` in `on init` to initialize the `fscrypt` keyring for FBEv2 decryption
+- Configfs `ffs.mtp` setup and `mtp` / `mtp,adb` USB triggers in `init.recovery.mt6762.rc` and `init.recovery.mt6765.rc`
 - Single-path `0660 system:system` perms on `/dev/tkcoredrv`, `/dev/mmcblk0rpmb`, and `/dev/rpmb0`, `panic_on_oops 0`, and `errors=remount-ro` in `init.recovery.mt6762.rc`, `init.recovery.mt6765.rc`, and fstabs.
