@@ -22,8 +22,8 @@
 | AVB | `SHA256_RSA2048`, rollback locations: recovery=1, vbmeta_system=2, boot=3, vbmeta_vendor=4 |
 
 ## Latest Pre-Releases (V01)
-- **TWRP 11 (`main`):** [`twrp11-V01-run-6`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-6)
-- **OrangeFox 11 (`fox_11.0`):** [`orangefox11-V01-run-6`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-6)
+- **TWRP 11 (`main`):** [`twrp11-V01-run-8`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-8)
+- **OrangeFox 11 (`fox_11.0`):** [`orangefox11-V01-run-7`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-7)
 
 ## How to Build (GitHub Actions)
 1. Go to the **Actions** tab.
@@ -55,29 +55,26 @@ mka bootimage -j$(nproc)
    ```bash
    fastboot boot boot.img
    ```
-4. **Flash on active slot (Recovery-as-Boot):**
-   If your MediaTek bootloader rejects `fastboot boot`, flashing `boot.img` replaces Android's boot ramdisk until you restore stock:
+4. **Flash on active slot (dual-boot Recovery-as-Boot):**
    ```bash
    fastboot flash boot_a boot.img
    fastboot reboot
    ```
-   To restore stock Android:
+   Normal power-on and **Reboot → System** boot Android 11; **Power + Vol Up** and `adb reboot recovery` boot recovery. To restore stock Android:
    ```bash
    fastboot flash boot_a stock_boot.img
    fastboot reboot
    ```
 
-## TrustKernel FBEv2 Decryption & Boot Control
-This tree includes the extracted vendor decryption and boot control stack:
-- `recovery/root/vendor/bin/teed` (launched directly as `system:system` with `capabilities SYS_RAWIO`, `--sdrpmbdev /dev/mmcblk0rpmb`, and `/protect_f`)
-- `recovery/root/vendor/bin/hw/android.hardware.keymaster@4.0-service.trustkernel`
-- `recovery/root/vendor/bin/hw/android.hardware.gatekeeper@1.0-service`
-- `recovery/root/vendor/bin/hw/android.hardware.boot@1.1-service`
-- `recovery/root/system/etc/ld.config.txt` (includes `/vendor/${LIB}` and `/vendor/${LIB}/hw`)
-- `recovery/root/system/etc/vintf/manifest.xml` (declares `android.hidl.manager@1.2`, `base@1.0`, `token@1.0`, and `allocator@1.0`)
-- `recovery/root/vendor/etc/vintf/manifest.xml` + `manifest/android.hardware.boot@1.1.xml`
-- `recovery/root/system/bin/prep_tk_decrypt.sh` (syncs `ro.build.version.release` and `security_patch` from `/system/build.prop` before starting Keymaster)
-- `KeyStorage.cpp` build patch (defaults missing `stretching` to `nopassword`)
-- `install_keyring` in `on init` to initialize the `fscrypt` keyring for FBEv2 decryption
-- Configfs `ffs.mtp` setup and `mtp` / `mtp,adb` USB triggers in `init.recovery.mt6762.rc` and `init.recovery.mt6765.rc`
-- Single-path `0660 system:system` perms on `/dev/tkcoredrv`, `/dev/mmcblk0rpmb`, and `/dev/rpmb0`, `panic_on_oops 0`, and `errors=remount-ro` in `init.recovery.mt6762.rc`, `init.recovery.mt6765.rc`, and fstabs.
+## Dual-Boot, USB, Display & TrustKernel Decryption
+- Dual-boot `first_stage_ramdisk/avb/{q,r,s}-gsi.avbpubkey` and static `first_stage_ramdisk/system/bin/e2fsck`
+- CI boot image patching strips `twrpfastboot=1` and duplicate `buildvariant=eng`, keeping stock cmdline `bootopt=64S3,32N2,64N2 buildvariant=user`, recomputing header SHA-1 ID, and aligning the salted `AVB0` footer to 4096 bytes
+- `recovery/root/init.recovery.usb.rc` with `TW_EXCLUDE_DEFAULT_USB_INIT := true`: configfs `ffs.adb` and `ffs.mtp` mounted with `no_disconnect=1`, `UDC "none"` unbind before rebinding, `0x0E8D:0x201D` `mtp,adb`, and automatic `0x18D1:0xD001` ADB fallback
+- `TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"`, `TW_NO_SCREEN_BLANK := true`, `BOARD_HAS_NO_SELECT_BUTTON := true`, `TW_MTP_DEVICE := "LAVA Z3 UP 2"`, plus `OF_HIDE_NOTCH=1` and `OF_FLASHLIGHT_ENABLE=0` on `fox_11.0`
+- `preloader_a` / `preloader_b` block symlinks alongside `mtk_plpath_utils` in `init.recovery.mt6762.rc` and `init.recovery.mt6765.rc`
+- `recovery/root/vendor/bin/teed` as `system:system` with `SYS_RAWIO`, `--sdrpmbdev /dev/mmcblk0rpmb`, and `/protect_f`
+- `android.hardware.keymaster@4.0-service.trustkernel`, `gatekeeper@1.0-service`, and `boot@1.1-service`
+- `recovery/root/system/etc/ld.config.txt`, `system/etc/vintf/manifest.xml`, and `vendor/etc/vintf/manifest.xml`
+- `recovery/root/system/bin/prep_tk_decrypt.sh` syncs `ro.build.version.release` and `security_patch` from `/system/build.prop` before starting Keymaster
+- `KeyStorage.cpp` patch defaults missing `stretching` to `nopassword`; `Unmap_Super_Devices()` patch handles missing `product_a` on GSIs
+- `install_keyring`, single-path `0660 system:system` TEE device permissions, `panic_on_oops 0`, and `errors=remount-ro`
