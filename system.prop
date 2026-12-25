@@ -11,7 +11,7 @@ ro.board.platform=mt6765
 ro.product.first_api_level=30
 ro.vndk.version=30
 
-# TrustKernel TEE / Crypto hints (for future decryption support)
+# TrustKernel TEE / Crypto
 ro.vendor.mtk_trustkernel_tee_support=1
 ro.hardware.kmsetkey=trustkernel
 ro.hardware.gatekeeper=trustkernel

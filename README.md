@@ -1,77 +1,98 @@
-# TWRP Device Tree for Lava Z3 UP 2 (`Z3_UP_2` / `k62v1_64_bsp`)
+# TWRP 11 & OrangeFox 11 Device Tree — LAVA Z3 UP 2 (`Z3_UP_2` / `k62v1_64_bsp`)
 
-> **Firmware Version Warning**
-> This tree was extracted and verified from **`Lava_Z3_UP_2_SW_V09_HW_V2.0_20240222`**.
-> If your phone is currently running **V01**, do not flash this `boot.img` permanently without first matching firmware or replacing `prebuilt/kernel` and `prebuilt/dtb.img` with V01's stock copies. Always test first with `fastboot boot boot.img`.
+> **Stable · Dual-Boot · Hardware-Verified**
+> Built and verified against **`Lava_z3_up_stockRom.zip`** (`LAVA_Z3_UP_2b_SW_V01_HW_V2.0.0`, Android 11, security patch `2022-05-05`).
+> Always back up your stock `boot.img` and `vbmeta.img` before flashing. See **[GUIDE.md](GUIDE.md)** for the full flashing, GSI/Magisk, troubleshooting, and build guide.
 
-## Verified Hardware / Firmware Specs
+## Stable Releases (V01)
+
+| Recovery | Branch | Release | Direct Download | Payload / Free (32 MiB) | SHA-256 |
+|---|---|---|---|---|---|
+| **OrangeFox 11** | `fox_11.0` | [`orangefox11-V01-run-7`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-7) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/orangefox11-V01-run-7/boot.img) | `28.05 MiB` / `3.95 MiB` free | `257d8363ea69f7419f57f1e313906d1433401b547fa9ffcfc68b7dd07b1f0fe7` |
+| **TWRP 11** | `main` | [`twrp11-V01-run-8`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-8) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/twrp11-V01-run-8/boot.img) | `31.17 MiB` / `0.83 MiB` free | `3ed7e2695c1e8e5350b1a8a3364c8e4c1a80413273e6fcba5412d1a85dc1e3a4` |
+
+## What Works (Hardware-Verified on Both Builds)
+
+- **Dual-Boot (Recovery-as-Boot on `boot_a`)** — Normal boot & **Reboot → System** open Android 11; **Power + Vol Up** & `adb reboot recovery` open recovery.
+- **TrustKernel FBEv2 Decryption** — Internal Storage (`/sdcard`) decrypts cleanly on stock V01.
+- **Simultaneous MTP + ADB** — `mtp,adb` (`f1=ffs.mtp`, `f2=ffs.adb`, `0x0E8D:0x201D`, `no_disconnect=1`) confirmed working live.
+- **Display & Input** — Touch, waterdrop notch/clock alignment, dynamic backlight slider, and screen lock/wake.
+- **Partitions & Tools** — Dynamic partitions (`super`), `fastbootd`, `lptools`, `boot@1.1-service`, `twrp.flags` (`/lava`, `/metadata`, `/misc`, `/mnt/vendor/persist`, `/nvram`, `/nvdata`), MicroSD & USB-OTG.
+- **GSI & Magisk Safety** — Stock `first_stage_ramdisk/avb/{q,r,s}-gsi.avbpubkey`, static `e2fsck`, `Unmap_Super_Devices()` patch for missing `product_a`, `/sbin` + `magiskboot` present (Magisk `#9900` safe).
+
+## Device Specifications
+
 | Field | Value |
 |---|---|
-| Device / Product | `Z3_UP_2` (`LAVA Z3 UP 2`) |
-| Board / Platform | `k62v1_64_bsp` / `mt6765` (8x Cortex-A53) |
-| Build Fingerprint | `LAVA/Z3_UP_2/Z3_UP_2:11/RP1A.200720.011/158:user/release-keys` |
-| Android Version | 11 (SDK 30, first API level 30, VNDK 30) |
-| Kernel | Linux `4.19.127` (`Image.gz`, clang 11.0.1) |
+| Device / Product | `Z3_UP_2` / `Z3_UP_2b` (`LAVA Z3 UP 2`) |
+| Board / Platform | `k62v1_64_bsp` / `mt6765` (`ro.hardware=mt6762`, 8x Cortex-A53) |
+| Build Fingerprint | `LAVA/Z3_UP_2b/Z3_UP_2:11/RP1A.200720.011/56:user/release-keys` |
+| Android Version | 11 (SDK 30, first API level 30, VNDK 30, patch `2022-05-05`) |
+| Kernel | Linux `4.19.127` (`Image.gz`, clang 11.0.1, `CONFIG_RD_GZIP=y` only) |
 | Boot Header | v2, page size `2048`, cmdline `bootopt=64S3,32N2,64N2 buildvariant=user` |
 | Offsets | base `0x40000000`, kernel `0x00080000`, ramdisk `0x11b00000`, tags/dtb `0x07880000` |
-| Boot Partition | `33554432` bytes (32 MB), **A/B Virtual A/B**, **Recovery-as-Boot** (`no_recovery=true`) |
+| Boot Partition | `33554432` bytes (32 MiB), **A/B Virtual A/B**, **Recovery-as-Boot** (`no_recovery=true`) |
 | Dynamic Partitions | `super` (`4294967296` bytes), group `main` (`4292870144` bytes): `system`, `vendor`, `product` |
-| Metadata / Userdata | `/dev/block/platform/bootdevice/by-name/md_udc` (`/metadata`), `userdata` (FBEv2 + metadata encryption) |
+| Metadata / Userdata | `md_udc` (`/metadata`), `userdata` (`ext4`, FBEv2 + metadata encryption) |
 | TEE / Crypto | TrustKernel (`keymaster@4.0-service.trustkernel`, `gatekeeper.trustkernel.so`) |
-| Touchscreen / Display | `goodix,touch`, 720x1600 IPS LCD (`ro.sf.lcd_density=320`, 60 Hz) |
+| Touchscreen / Display | `goodix,touch`, 720x1600 IPS LCD (`ro.sf.lcd_density=320`, 60 Hz, waterdrop notch) |
 | AVB | `SHA256_RSA2048`, rollback locations: recovery=1, vbmeta_system=2, boot=3, vbmeta_vendor=4 |
 
-## How to Build (GitHub Actions)
-1. Push this directory to a GitHub repository (e.g. `android_device_lava_Z3_UP_2`).
-2. Go to the **Actions** tab → **Build TWRP for LAVA Z3 UP 2** → **Run workflow**.
-3. Wait for the build to finish and download `boot.img` from the **Releases** page (or the `TWRP-Z3_UP_2-boot-img` workflow artifact).
+## Quick Flash
 
-- **Latest pre-release:** [`v1.0.0-twrp11-V09`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/v1.0.0-twrp11-V09) (built from commit `06894f8`, run `#51315701240`)
-
-## How to Build Locally
-```bash
-mkdir -p ~/twrp && cd ~/twrp
-repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-11
-repo sync -c --force-sync --no-clone-bundle --no-tags -j$(nproc)
-# Copy this folder to ~/twrp/device/lava/Z3_UP_2
-export ALLOW_MISSING_DEPENDENCIES=true
-source build/envsetup.sh
-lunch twrp_Z3_UP_2-eng
-mka bootimage -j$(nproc)
-# Output: out/target/product/Z3_UP_2/boot.img
+```powershell
+adb reboot bootloader
+# Only if AVB verification is not already disabled:
+fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
+fastboot flash boot_a boot.img
+fastboot reboot
 ```
 
-## Flashing & Testing
-> Requires an unlocked bootloader. Keep a copy of your exact **stock `boot.img`** and **`vbmeta.img`** before flashing.
+Restore stock Android anytime: `fastboot flash boot_a stock_boot.img && fastboot reboot`.
+Full instructions, troubleshooting, GSI/Magisk notes, and verification commands are in **[GUIDE.md](GUIDE.md)**.
 
-1. Reboot into fastboot (`adb reboot bootloader`).
-2. Disable AVB verification (if not already disabled):
-   ```bash
-   fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
-   ```
-3. **Temporary test boot:**
-   ```bash
-   fastboot boot boot.img
-   ```
-4. **Permanent install (Recovery-as-Boot):**
-   Once booted into TWRP, go to **Advanced → Flash Current TWRP** only if your firmware matches **V09**.
-   To restore stock, reflash your matching stock `boot.img` via `fastboot flash boot boot.img` (or SP Flash Tool / `mtkclient`).
+## Device Tree Structure
 
-## Switching This Tree to V01 Firmware
-To use **V01** firmware, replace:
-- `prebuilt/kernel` (from unpacked V01 `boot.img`)
-- `prebuilt/dtb.img` (from unpacked V01 `boot.img`)
-- Update offsets/cmdline/fingerprint in `BoardConfig.mk` and `twrp_Z3_UP_2.mk` only if V01 differs.
+```text
+.
+├── .github/workflows/
+│   ├── build_twrp.yml           # TWRP 11 CI build + patches + dual-boot AVB0 patcher
+│   ├── build_orangefox.yml      # OrangeFox 11 CI build + patches + dual-boot AVB0 patcher
+│   └── publish_release.yml      # Release publishing helper
+├── prebuilt/
+│   ├── kernel                   # Stock V01 Linux 4.19.127 Image.gz
+│   └── dtb.img                  # Stock V01 DTB
+├── recovery/root/
+│   ├── first_stage_ramdisk/     # Stock AVB GSI pubkeys, static e2fsck, fstab.mt6762/65
+│   ├── init.recovery.usb.rc     # Configfs ffs.adb/ffs.mtp (no_disconnect=1, mtp,adb, fallback)
+│   ├── init.recovery.mt6762.rc  # TrustKernel stack, install_keyring, preloader_a/b symlinks
+│   ├── init.recovery.mt6765.rc  # Same (platform symlink match)
+│   ├── system/bin/              # mtk_plpath_utils, prep_tk_decrypt.sh
+│   ├── system/etc/              # recovery.fstab, twrp.flags, ld.config.txt, vintf/manifest.xml
+│   └── vendor/                  # teed, keymaster@4.0, gatekeeper@1.0, boot@1.1, TAs, libs
+├── Android.mk
+├── AndroidProducts.mk           # COMMON_LUNCH_CHOICES: twrp_Z3_UP_2-{user,userdebug,eng}
+├── BoardConfig.mk
+├── device.mk
+├── orangefox_env.sh             # (fox_11.0 branch only)
+├── system.prop
+├── twrp_Z3_UP_2.mk
+├── GUIDE.md
+└── README.md
+```
 
-## TrustKernel FBEv2 Decryption & Boot Control
-This tree includes the extracted stock **V09** vendor decryption and boot control stack (~3.4 MB total):
-- `recovery/root/vendor/bin/teed`
-- `recovery/root/vendor/bin/hw/android.hardware.keymaster@4.0-service.trustkernel`
-- `recovery/root/vendor/bin/hw/android.hardware.gatekeeper@1.0-service`
-- `recovery/root/vendor/bin/hw/android.hardware.boot@1.1-service`
-- All recursively traced vendor `.so` dependencies (`libteec.so`, `libkeymaster4*.so`, `libkmsetkey.so`, `gatekeeper.trustkernel.so`, `kmsetkey.trustkernel.so`, `android.hardware.boot@1.0-impl-1.1-mtkimpl.so`, `libhidltransport.so`, `vendor.mediatek.hardware.keymaster_attestation@1.0/1.1.so`, `libsoft_attestation_cert.so`)
-- `recovery/root/vendor/app/t6/` (TAs, `cfg.ini`, and `keybox_crypt`)
-- Minimal `recovery/root/vendor/etc/vintf/manifest.xml` + `manifest/android.hardware.boot@1.1.xml`
-- Services wired in `init.recovery.mt6765.rc` / `init.recovery.mt6762.rc` and `BoardConfig.mk` (`TW_INCLUDE_CRYPTO`, `TW_INCLUDE_CRYPTO_FBE`, `TW_INCLUDE_FBE_METADATA_DECRYPT`, `TW_USE_FSCRYPT_POLICY := 2`, matching `2024-03-05` security patch level).
+## Key Implementation Details
 
-> Note: TrustKernel TAs and Keymaster blobs come from **V09** (`LAVA_Z3_UP_2_SW_V09_HW_V2.0_20240222`). If your phone is still running **V01**, decryption may not unlock V01 keys until firmware matches or V01 blobs are substituted.
+- Dual-boot `first_stage_ramdisk/avb/{q,r,s}-gsi.avbpubkey` and static `first_stage_ramdisk/system/bin/e2fsck`
+- Post-build CI patcher strips `twrpfastboot=1` and duplicate `buildvariant=eng`, recomputes v2 header SHA-1 `id`, and aligns the salted `AVB0` footer to 4096 bytes
+- `recovery/root/init.recovery.usb.rc` with `TW_EXCLUDE_DEFAULT_USB_INIT := true`: `ffs.adb` and `ffs.mtp` mounted with `no_disconnect=1`, `UDC "none"` + `rm f1` first on `none`, `0x0E8D:0x201D` `mtp,adb`, and automatic `0x18D1:0xD001` ADB fallback
+- `TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"`, `TW_NO_SCREEN_BLANK := true`, `BOARD_HAS_NO_SELECT_BUTTON := true`, `TW_MTP_DEVICE := "LAVA Z3 UP 2"`, plus `OF_HIDE_NOTCH=1` and `OF_FLASHLIGHT_ENABLE=0` on `fox_11.0`
+- `preloader_a` / `preloader_b` block symlinks alongside `mtk_plpath_utils`
+- `teed` as `system:system` with `SYS_RAWIO`, `--sdrpmbdev /dev/mmcblk0rpmb`, and `/protect_f`
+- `prep_tk_decrypt.sh` syncs `ro.build.version.release` and `security_patch` from `/system/build.prop` before starting Keymaster
+- `KeyStorage.cpp` patch defaults missing `stretching` to `nopassword`; `Unmap_Super_Devices()` patch handles missing `product_a` on GSIs
+- `install_keyring`, single-path `0660 system:system` TEE device permissions, `panic_on_oops 0`, and `errors=remount-ro`
+
+## Building
+
+See **[GUIDE.md § 8](GUIDE.md#8-building-from-source)** for GitHub Actions and local build instructions for both `main` (TWRP 11) and `fox_11.0` (OrangeFox 11).
