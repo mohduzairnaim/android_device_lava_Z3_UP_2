@@ -2,7 +2,7 @@
 
 > **Stable · Dual-Boot · Hardware-Verified**
 > Built and verified against **`Lava_z3_up_stockRom.zip`** (`LAVA_Z3_UP_2b_SW_V01_HW_V2.0.0`, Android 11, security patch `2022-05-05`).
-> Always back up your stock `boot.img` and `vbmeta.img` before flashing. See **[GUIDE.md](GUIDE.md)** for the full flashing, GSI/Magisk, troubleshooting, and build guide.
+> Always back up your stock `boot.img` and `vbmeta.img` before flashing. See **[GUIDE.md](GUIDE.md)** for the full flashing, GSI/Magisk, troubleshooting, and build guide, or visit the **[XDA Forums thread](https://xdaforums.com/t/recovery-unofficial-11-mt6765-twrp-11-orangefox-11-for-lava-z3-up-2-dual-boot-fbev2-mtp-adb-fastbootd.4814756/)**.
 
 ## Stable Releases (V01)
 
