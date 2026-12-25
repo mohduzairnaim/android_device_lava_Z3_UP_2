@@ -117,6 +117,35 @@ Boot into recovery (`adb reboot recovery` or **Power + Vol Up**) and confirm:
 - `prep_tk_decrypt.sh` dynamically reads `ro.build.version.release` and `ro.build.version.security_patch` from `/system/build.prop` before starting TrustKernel Keymaster, allowing decryption across different Android patch levels.
 - When switching between stock ROM and a GSI, perform a **Format Data** (typing `yes`) inside recovery if encryption keys do not match.
 
+### Verified Walkthrough — AndyYan LineageOS 18.1 GSI (`arm64_bvS`, Android 11)
+Hardware-verified working: **Wi-Fi, SIM, camera, fingerprint, Bluetooth, GPS, speaker, microphone, and charging**.
+
+1. Extract `lineage-18.1-20240121-UNOFFICIAL-arm64_bvS.img.xz` to get the `.img` file (vanilla, no GApps).
+2. Boot into **clean `fastbootd`** *(avoid toggling `fastbootd` from normal TWRP via `setprop`, or `system_a` stays mapped and flashing fails with `No such file or directory`)*:
+   ```powershell
+   adb reboot bootloader
+   fastboot reboot fastboot
+   fastboot getvar is-userspace   # should return: yes
+   ```
+3. Delete `product_a`, resize `system_a`, and flash the GSI:
+   ```powershell
+   fastboot delete-logical-partition product_a
+   fastboot resize-logical-partition system_a 1900000000
+   fastboot flash system_a .\lineage-18.1-20240121-UNOFFICIAL-arm64_bvS.img
+   ```
+4. Return to bootloader Fastboot and disable AVB on **both** `vbmeta_a` and `vbmeta_system_a` (using the stock images from `Firmware\`):
+   ```powershell
+   fastboot reboot bootloader
+   fastboot --disable-verity --disable-verification flash vbmeta_a "E:\path\to\Firmware\vbmeta.img"
+   fastboot --disable-verity --disable-verification flash vbmeta_system_a "E:\path\to\Firmware\vbmeta_system.img"
+   ```
+5. Erase `userdata` *(prevents the initial Permission Controller crash and avoids the Windows `fastboot -w` error)* and reboot:
+   ```powershell
+   fastboot erase userdata
+   fastboot reboot
+   ```
+   First boot takes ~2–5 minutes.
+
 ### Magisk & Root
 - Both builds contain `/sbin` and `magiskboot`, so the known MediaTek `k62v1_64_bsp` **Magisk `#9900`** bootloop (triggered when `/sbin` is absent while `/debug_ramdisk` exists) does **not** affect these images.
 - Because the device uses **Recovery-as-Boot**, patching `stock_boot.img` with Magisk replaces your custom recovery with stock recovery. To keep custom recovery **and** root, patch the dual-boot recovery `boot.img` itself in the Magisk app (with keep-verity/keep-forceencrypt matching your setup) and flash the patched output to `boot_a`.
@@ -126,7 +155,7 @@ Boot into recovery (`adb reboot recovery` or **Power + Vol Up**) and confirm:
 ## 7. Troubleshooting
 
 ### Phone boots straight into recovery after `Reboot → System`
-- Confirm you flashed **`orangefox11-V01-run-7`** or **`twrp11-V01-run-8`** (older pre-dual-boot builds had `twrpfastboot=1` in the header cmdline, which blocked `ForceNormalBoot()`).
+- Confirm you flashed **`orangefox11-V01-run-8`** or **`twrp11-V01-run-9`** (older pre-dual-boot builds had `twrpfastboot=1` in the header cmdline, which blocked `ForceNormalBoot()`).
 - If stuck, check `para` (`misc`) wasn't holding a `boot-recovery` BCB command, or flash `stock_boot.img` to verify Android boots cleanly.
 
 ### Internal Storage shows random encrypted folder names or is empty
@@ -141,8 +170,12 @@ Boot into recovery (`adb reboot recovery` or **Power + Vol Up**) and confirm:
 - If Windows shows an unknown device for `0x0E8D:0x201D`, install the standard Windows MTP / Google ADB USB driver via Device Manager → Update driver → *Browse my computer* → *Let me pick* → **ADB Interface** / **MTP USB Device**.
 - Check USB cable (data cable, not charge-only) and rear motherboard USB ports.
 
+### `fastbootd` hangs or `Writing 'system_a' FAILED (remote: 'No such file or directory')`
+- **Hangs on `< waiting for any device >`:** Fixed in **`orangefox11-V01-run-8`** / **`twrp11-V01-run-9`** (starts `health-hal-2-1` automatically so `fastbootd` doesn't block on `IHealth/default`).
+- **`Writing 'system_a' FAILED (remote: 'No such file or directory')`:** AOSP's `OpenPartition()` returns `-ENOENT` even when `system_a` is busy/mapped (`EBUSY`). Reboot cleanly via `fastboot reboot bootloader` → `fastboot reboot fastboot` and retry.
+
 ### Format Data fails with `Unable to unmap dynamic partitions`
-- Fixed in both `run-7` / `run-8` via the `Unmap_Super_Devices()` patch. If an older build caused it, update to `orangefox11-V01-run-7` or `twrp11-V01-run-8`.
+- Fixed via the `Unmap_Super_Devices()` patch. If an older build caused it, update to `orangefox11-V01-run-8` or `twrp11-V01-run-9`.
 
 ### Soft-brick / Bootloop
 1. Power off (or hold **Power + Vol Up** / **Power + Vol Down** to enter fastboot or recovery).
