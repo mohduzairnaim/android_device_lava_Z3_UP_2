@@ -3,7 +3,7 @@
 This guide covers everything from flashing and dual-booting to GSI/Magisk usage, troubleshooting, and building from source for the **LAVA Z3 UP 2** (`Z3_UP_2` / `Z3_UP_2b` / `k62v1_64_bsp` / `mt6765`).
 
 > **Authoritative Firmware Base:** `Lava_z3_up_stockRom.zip` (`LAVA_Z3_UP_2b_SW_V01_HW_V2.0.0`, Android 11, security patch `2022-05-05`).
-> **Hardware Status:** Both **OrangeFox 11 (`orangefox11-V01-run-7`)** and **TWRP 11 (`twrp11-V01-run-8`)** are hardware-verified on stock Android 11 V01.
+> **Hardware Status:** Core dual-boot, TrustKernel FBEv2 decryption, MTP+ADB, and display/wake were hardware-verified on `orangefox11-V01-run-7` / `twrp11-V01-run-8`; `orangefox11-V01-run-8` / `twrp11-V01-run-9` add the live-proven `health-hal-2-1` `fastbootd` fix.
 
 ---
 
@@ -11,8 +11,8 @@ This guide covers everything from flashing and dual-booting to GSI/Magisk usage,
 
 | Recovery | Tag | Direct Download | Payload / Free (32 MiB) | SHA-256 | MD5 |
 |---|---|---|---|---|---|
-| **OrangeFox 11** (`fox_11.0`) | [`orangefox11-V01-run-7`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-7) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/orangefox11-V01-run-7/boot.img) | `28.05 MiB` / `3.95 MiB` free | `257d8363ea69f7419f57f1e313906d1433401b547fa9ffcfc68b7dd07b1f0fe7` | `1847cae7003a86cad44116127bf37954` |
-| **TWRP 11** (`main`) | [`twrp11-V01-run-8`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-8) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/twrp11-V01-run-8/boot.img) | `31.17 MiB` / `0.83 MiB` free | `3ed7e2695c1e8e5350b1a8a3364c8e4c1a80413273e6fcba5412d1a85dc1e3a4` | `09efb0473fc440f6f9343852714cef0d` |
+| **OrangeFox 11** (`fox_11.0`) | [`orangefox11-V01-run-8`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-8) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/orangefox11-V01-run-8/boot.img) | `28.05 MiB` / `3.95 MiB` free | `436f4050e2e6a0e501c4266433267e260fb0bc357f60872b3fad5f83dde3566a` | `db6884ee47c220809b0a0e1b481cbd17` |
+| **TWRP 11** (`main`) | [`twrp11-V01-run-9`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-9) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/twrp11-V01-run-9/boot.img) | `31.17 MiB` / `0.83 MiB` free | `81be395603397b282ce1d4c3f507944a1be484d5fced3c52f1042ba6c019074d` | `b442aeac979f1024fb1b9597a0f3b68c` |
 
 Verify downloaded files in Windows PowerShell before flashing:
 
@@ -212,3 +212,4 @@ Key hardware-proven discoveries specific to **LAVA Z3 UP 2 (`k62v1_64_bsp` / MT6
    - `preloader_a` / `preloader_b` block symlinks match stock `init.mt6765.rc` for `mtk_plpath_utils` / OTA compatibility.
    - `ro.vendor.mtk_f2fs_enable=0` — stock uses `ext4` on `userdata` and `metadata` (`md_udc`).
    - `vendor/bin/install-recovery.sh` is empty, so stock Android will not overwrite `boot_a`.
+6. **`fastbootd` (`health-hal-2-1`):** `fastbootd` queries `android.hardware.health@2.0::IHealth/default` before opening `/dev/usb-ffs/fastboot/ep0` or setting `sys.usb.ffs.ready=1`. Because `health-hal-2-1` is `disabled` in its `.rc` file, starting it on `hwservicemanager.ready=true` and `sys.usb.config=fastboot` (plus guarding `init.svc.adbd=stopped` with `&& property:sys.usb.config=adb`) fixes `fastboot reboot fastboot` hanging permanently.

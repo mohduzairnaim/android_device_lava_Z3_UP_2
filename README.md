@@ -8,8 +8,8 @@
 
 | Recovery | Branch | Release | Direct Download | Payload / Free (32 MiB) | SHA-256 |
 |---|---|---|---|---|---|
-| **OrangeFox 11** | `fox_11.0` | [`orangefox11-V01-run-7`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-7) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/orangefox11-V01-run-7/boot.img) | `28.05 MiB` / `3.95 MiB` free | `257d8363ea69f7419f57f1e313906d1433401b547fa9ffcfc68b7dd07b1f0fe7` |
-| **TWRP 11** | `main` | [`twrp11-V01-run-8`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-8) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/twrp11-V01-run-8/boot.img) | `31.17 MiB` / `0.83 MiB` free | `3ed7e2695c1e8e5350b1a8a3364c8e4c1a80413273e6fcba5412d1a85dc1e3a4` |
+| **OrangeFox 11** | `fox_11.0` | [`orangefox11-V01-run-8`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/orangefox11-V01-run-8) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/orangefox11-V01-run-8/boot.img) | `28.05 MiB` / `3.95 MiB` free | `436f4050e2e6a0e501c4266433267e260fb0bc357f60872b3fad5f83dde3566a` |
+| **TWRP 11** | `main` | [`twrp11-V01-run-9`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/tag/twrp11-V01-run-9) | [`boot.img`](https://github.com/mohduzairnaim/android_device_lava_Z3_UP_2/releases/download/twrp11-V01-run-9/boot.img) | `31.17 MiB` / `0.83 MiB` free | `81be395603397b282ce1d4c3f507944a1be484d5fced3c52f1042ba6c019074d` |
 
 ## What Works (Hardware-Verified on Both Builds)
 
@@ -85,9 +85,10 @@ Full instructions, troubleshooting, GSI/Magisk notes, and verification commands 
 
 - Dual-boot `first_stage_ramdisk/avb/{q,r,s}-gsi.avbpubkey` and static `first_stage_ramdisk/system/bin/e2fsck`
 - Post-build CI patcher strips `twrpfastboot=1` and duplicate `buildvariant=eng`, recomputes v2 header SHA-1 `id`, and aligns the salted `AVB0` footer to 4096 bytes
-- `recovery/root/init.recovery.usb.rc` with `TW_EXCLUDE_DEFAULT_USB_INIT := true`: `ffs.adb` and `ffs.mtp` mounted with `no_disconnect=1`, `UDC "none"` + `rm f1` first on `none`, `0x0E8D:0x201D` `mtp,adb`, and automatic `0x18D1:0xD001` ADB fallback
+- `recovery/root/init.recovery.usb.rc` with `TW_EXCLUDE_DEFAULT_USB_INIT := true`: `ffs.adb` and `ffs.mtp` mounted with `no_disconnect=1`, `UDC "none"` + `rm f1` first on `none`, `0x0E8D:0x201D` `mtp,adb`, automatic `0x18D1:0xD001` ADB fallback, `start health-hal-2-1` on `fastboot`, and guarded `init.svc.adbd=stopped`
 - `TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"`, `TW_NO_SCREEN_BLANK := true`, `BOARD_HAS_NO_SELECT_BUTTON := true`, `TW_MTP_DEVICE := "LAVA Z3 UP 2"`, plus `OF_HIDE_NOTCH=1` and `OF_FLASHLIGHT_ENABLE=0` on `fox_11.0`
 - `preloader_a` / `preloader_b` block symlinks alongside `mtk_plpath_utils`
+- `health-hal-2-1` started on `hwservicemanager.ready=true` and `sys.usb.config=fastboot` so `fastbootd` never hangs waiting for `android.hardware.health@2.0::IHealth/default`
 - `teed` as `system:system` with `SYS_RAWIO`, `--sdrpmbdev /dev/mmcblk0rpmb`, and `/protect_f`
 - `prep_tk_decrypt.sh` syncs `ro.build.version.release` and `security_patch` from `/system/build.prop` before starting Keymaster
 - `KeyStorage.cpp` patch defaults missing `stretching` to `nopassword`; `Unmap_Super_Devices()` patch handles missing `product_a` on GSIs
