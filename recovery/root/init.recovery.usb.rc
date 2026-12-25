@@ -35,8 +35,11 @@ on init
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}
 
-on property:init.svc.adbd=stopped
+on property:init.svc.adbd=stopped && property:sys.usb.config=adb
     setprop sys.usb.ffs.ready 0
+
+on property:sys.usb.config=fastboot
+    start health-hal-2-1
 
 on property:sys.usb.config=none && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/UDC "none"
