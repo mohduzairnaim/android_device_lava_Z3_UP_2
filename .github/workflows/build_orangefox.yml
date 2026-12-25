@@ -147,14 +147,66 @@ jobs:
           OUT="${{ github.workspace }}/fox/out/target/product/Z3_UP_2"
           ls -lh "$OUT"/*.img "$OUT"/OrangeFox* 2>/dev/null || true
 
-      - name: Verify boot.img size
+      - name: Patch boot.img for dual-boot and verify
         run: |
-          IMG="${{ github.workspace }}/fox/out/target/product/Z3_UP_2/boot.img"
+          OUT="${{ github.workspace }}/fox/out/target/product/Z3_UP_2"
+          IMG="$OUT/boot.img"
+          python3 - "$IMG" <<'PY'
+          import sys, struct, hashlib
+          path = sys.argv[1]
+          data = bytearray(open(path, "rb").read())
+          assert len(data) == 33554432, f"Unexpected size {len(data)}"
+          hdr = bytearray(data[:2048])
+          ksize, kaddr, rsize, raddr, ssize, saddr, tags, psize, hdr_ver = struct.unpack("<IIIIIIII I", hdr[8:44])
+          assert hdr_ver == 2 and psize == 2048 and ssize == 0
+          dtb_size = struct.unpack("<I", hdr[1648:1652])[0]
+          old_cmd = hdr[64:576].split(b"\0", 1)[0].decode()
+          new_cmd = b"bootopt=64S3,32N2,64N2 buildvariant=user"
+          hdr[64:576] = new_cmd.ljust(512, b"\0")
+          def align(x, p): return (x + p - 1) & ~(p - 1)
+          koff = psize; roff = koff + align(ksize, psize); doff = roff + align(rsize, psize)
+          kernel = bytes(data[koff:koff+ksize])
+          ramdisk = bytes(data[roff:roff+rsize])
+          dtb = bytes(data[doff:doff+dtb_size])
+          h = hashlib.sha1()
+          for part in (kernel, ramdisk, b"", b"", dtb):
+              h.update(part); h.update(struct.pack("<I", len(part)))
+          hdr[576:608] = h.digest().ljust(32, b"\0")
+          data[:2048] = hdr
+          footer = bytearray(data[-64:])
+          assert footer[:4] == b"AVBf"
+          orig_size, old_voff, vsz = struct.unpack(">QQQ", footer[12:36])
+          vb = bytearray(data[old_voff:old_voff+vsz])
+          assert vb[:4] == b"AVB0"
+          auth_sz, aux_sz = struct.unpack(">QQ", vb[12:28])
+          aux_off = 256 + auth_sz
+          tag, _, img_sz = struct.unpack(">QQQ", vb[aux_off:aux_off+24])
+          assert tag == 2 and img_sz == orig_size
+          pname_len, salt_len, digest_len, _ = struct.unpack(">IIII", vb[aux_off+56:aux_off+72])
+          salt_off = aux_off + 132 + pname_len
+          digest_off = salt_off + salt_len
+          salt = bytes(vb[salt_off:salt_off+salt_len])
+          vb[digest_off:digest_off+digest_len] = hashlib.sha256(salt + data[:orig_size]).digest()
+          new_voff = align(orig_size, 4096)
+          assert new_voff + vsz <= 33554432 - 64
+          data[old_voff:33554432-64] = b"\0" * (33554432 - 64 - old_voff)
+          data[new_voff:new_voff+vsz] = vb
+          struct.pack_into(">QQQ", footer, 12, orig_size, new_voff, vsz)
+          data[-64:] = footer
+          assert hashlib.sha256(salt + data[:orig_size]).digest() == bytes(vb[digest_off:digest_off+digest_len])
+          open(path, "wb").write(data)
+          payload_end = doff + align(dtb_size, psize)
+          print(f"cmdline: {old_cmd!r} -> {new_cmd.decode()!r}")
+          print(f"payload: {payload_end/1048576:.2f} MiB, free: {(33554432-payload_end)/1048576:.2f} MiB, voff={new_voff}")
+          PY
+          for f in "$OUT"/OrangeFox*.img; do
+            [ -f "$f" ] && cp -f "$IMG" "$f" && md5sum "$f" > "$f.md5"
+          done
           ls -lh "$IMG"
           SIZE=$(stat -c%s "$IMG")
           LIMIT=33554432
           echo "boot.img size: $SIZE bytes (partition limit: $LIMIT bytes)"
-          test "$SIZE" -le "$LIMIT"
+          test "$SIZE" -eq "$LIMIT"
 
       - name: Upload OrangeFox boot.img artifact
         uses: actions/upload-artifact@v4
