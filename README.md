@@ -96,3 +96,10 @@ Full instructions, troubleshooting, GSI/Magisk notes, and verification commands 
 ## Building
 
 See **[GUIDE.md § 8](GUIDE.md#8-building-from-source)** for GitHub Actions and local build instructions for both `main` (TWRP 11) and `fox_11.0` (OrangeFox 11).
+
+## License & Disclaimer
+
+- The device tree configuration files, scripts, workflows, and documentation are licensed under the **Apache License 2.0** (see [`LICENSE`](LICENSE)).
+- Prebuilt binaries extracted from stock firmware (`prebuilt/kernel`, `prebuilt/dtb.img`, `recovery/root/first_stage_ramdisk/*`, `recovery/root/vendor/*`, and `mtk_plpath_utils`) remain the property of their respective owners (Lava, MediaTek, TrustKernel, and AOSP/GPLv2 kernel contributors) and are included solely for building recovery images. No personal device data, IMEIs, or user keys are included.
+- Flash at your own risk; always keep backups of your stock `boot.img`, `vbmeta.img`, `nvram`, and `nvdata`.
+
